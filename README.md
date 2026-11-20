@@ -12,7 +12,7 @@ Click an option on a question and its text is placed in the Claude Code chat box
 
 ## Screenshot
 
-_Screenshot to be added before the first release._
+![Claude Code prompt history with the questions waiting on you pinned above the conversation](images/panel.png)
 
 ## Install
 
