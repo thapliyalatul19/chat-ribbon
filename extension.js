@@ -166,7 +166,7 @@ class RailProvider {
   </div>
   <div class="tools">
     <select id="session" title="Session (newest first)"></select>
-    <input id="filter" type="search" placeholder="Search messages">
+    <input id="filter" type="search" placeholder="Search">
   </div>
 </header>
 <section id="pins"></section>

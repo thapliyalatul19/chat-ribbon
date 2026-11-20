@@ -25,7 +25,8 @@ header { position: sticky; top: 0; z-index: 3; margin: 0 -10px; padding: 10px 10
 .live.off { background: var(--muted); animation: none; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent); } 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
 .tools { display: flex; gap: 6px; margin-top: 8px; }
-select, input[type=search] { min-width: 0; flex: 1; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--line)); border-radius: 8px; padding: 4px 8px; font: inherit; font-size: .9em; outline: none; }
+select, input[type=search] { min-width: 0; flex: 1 1 0; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--line)); border-radius: 8px; padding: 4px 8px; font: inherit; font-size: .9em; outline: none; }
+#session { flex: 1.35 1 0; }
 select:focus, input[type=search]:focus { border-color: var(--vscode-focusBorder, var(--accent)); }
 button { font: inherit; cursor: pointer; }
 button.icon { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--vscode-foreground); font-size: 1.05em; transition: transform .3s, background .2s; }

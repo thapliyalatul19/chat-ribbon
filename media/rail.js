@@ -77,7 +77,7 @@
   });
 
   function sessionOptions(m) {
-    const opts = [`<option value="">● Live — newest session</option>`];
+    const opts = [`<option value="">● Live (newest)</option>`];
     for (const s of m.sessions) {
       const label = `${s.title || 'Unnamed'} · ${dayLabel(s.mtime)} ${time(s.mtime)} · ${s.id.slice(0, 8)}`;
       opts.push(`<option value="${esc(s.file)}"${m.pinned && s.file === m.file ? ' selected' : ''}>${esc(label)}</option>`);
