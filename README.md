@@ -48,7 +48,8 @@ _Screenshot to be added before the first release._
 - Following the chat tab works by matching the tab title to a session title. An unnamed or duplicate title can pick the wrong session. Use "Pick session" then.
 - "Pasted" is a best effort. VS Code cannot tell this extension whether the chat box accepted the paste.
 - Question and option detection reads the transcript. Questions written as plain prose are found by a simple rule (a line ending in a question mark).
-- Tested on Windows. Other systems are not tested.
+- Tested on Windows in VS Code, and installed and opened in code-server on Linux with a sample transcript. macOS is not tested.
+- "Jump to in chat" and "Answer" were not tested in code-server; they need a real Claude Code chat tab.
 
 ## Development
 
