@@ -49,7 +49,7 @@ Click an option on a question and its text is placed in the Claude Code chat box
 - "Pasted" is a best effort. VS Code cannot tell this extension whether the chat box accepted the paste.
 - Question and option detection reads the transcript. Questions written as plain prose are found by a simple rule (a line ending in a question mark).
 - Tested on Windows in VS Code, and installed and opened in code-server on Linux with a sample transcript. macOS is not tested.
-- "Jump to in chat" and "Answer" were not tested in code-server; they need a real Claude Code chat tab.
+- Also run in desktop VS Code 1.147 on Windows (separate scratch profile) with the Claude Code extension: the rail followed the live chat tab and, with a synthetic transcript, showed prompts, replies and the pinned question. Clicking an answer option did not put text in the chat box in that automated run (the window was driven remotely and was not focused), so "Answer" and "Jump to in chat" are not confirmed working; test them by hand.
 
 ## Development
 
