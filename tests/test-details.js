@@ -32,7 +32,7 @@ const recs = [
   U(T(6, 0), 'try again'),
   A(T(6, 3), [txt('API Error: overloaded')], { isApiErrorMessage: true }),
   U(T(7, 0), 'one more'),
-  A(T(7, 2), [use('e3', 'Edit', { file_path: '/home/dev/proj/lib/x.js' })]), res(T(7, 3), 'e3', 'update'),
+  A(T(7, 2), [use('e3', 'Edit', { file_path: '/home/you/proj/lib/x.js' })]), res(T(7, 3), 'e3', 'update'),
   A(T(7, 5), [use('b2', 'Bash', { command: 'make' })]),
 ];
 const parsed = rail.parseLines(recs.map(r => JSON.stringify(r)));
@@ -41,7 +41,7 @@ ok('five prompts parsed (the interrupt marker is not a prompt)', P.length === 5,
 const d0 = P[0].details;
 ok('duration = first to last timestamp of the turn (3 min 12 s)', d0.last - d0.first === 192000, String(d0.last - d0.first));
 ok('tool counts: Read 2, Edit 2, Write 2', ['Edit:2', 'Read:2', 'Write:2'].join() === d0.tools.map(t => t.join(':')).join(), JSON.stringify(d0.tools));
-const present = details.present(P, { folders: [WS, '/home/dev/proj'], now: Date.parse(T(7, 30)), mtimes: { undefined: Date.parse(T(7, 20)) } });
+const present = details.present(P, { folders: [WS, '/home/you/proj'], now: Date.parse(T(7, 30)), mtimes: { undefined: Date.parse(T(7, 20)) } });
 const f0 = present[0].details.files.map(f => f.op + ':' + f.path);
 ok('files: relative inside the workspace, file name only outside it, created vs edited', JSON.stringify(f0) === JSON.stringify(['edited:src/login.js', 'created:docs/NEW.md', 'created:notes.txt']), JSON.stringify(f0));
 ok('a failed edit (tool result is an error) is not listed', !f0.some(x => x.includes('broken')));

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- **Keyboard:** commands and default keys for next, previous, first and last prompt and go to prompt number (`Alt+Shift` with Down, Up, Home, End or G, only while a Claude Code chat or the rail has focus). The rail selection moves and the chat scrolls to the prompt; quick presses are queued. On a chat joined across `/clear` the rail selects older prompts but cannot scroll the chat to them.
+- **Search and time:** a search box that filters by words in the prompt or the reply, highlights them, shows "n of N", Enter / Shift+Enter step through hits, Escape clears. Every prompt shows when it was sent (time today, date and time before; tooltip has the full local date and time).
+- **Details:** each prompt can expand to show how long the turn took, how it ended, the tools used and the files edited or written (relative to the workspace folder). Collapsed at first; click or Right arrow opens it.
+- **Chats waiting on you:** a new view listing every Claude Code chat on the machine whose last turn ended in a question and has no later message, from Claude Code's own transcript files only (tail reads, cached, at most one scan per 10 s). Click opens the chat through Claude Code's own address, or copies the resume command. Optional notification (`housePanel.waitingAlert`, off by default).
+- **Answer delivered:** the optional decision file gets a `read` line (written by whoever consumes the answer); the Open decisions view shows "Answer saved", then "Read by ... HH:MM", or "not read yet" after `housePanel.answerReadTimeoutMinutes`. The Open decisions section now opens by itself on a new open question and collapses when the last one is answered.
+- Tests: 339 checks, each feature with a red arm; page checks at 390 and 1280 px; a no-network test of the source and of every page's content policy. New optional settings are listed in the README.
+
 ## 0.2.0
 
 - One scroll for the rail: no box inside a reply scrolls by itself. A long reply is shown whole; only a reply over about three screens is folded to two (Show more / Show less), and the fold clips, it never scrolls.

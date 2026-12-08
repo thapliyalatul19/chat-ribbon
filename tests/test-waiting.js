@@ -62,7 +62,7 @@ const writeChat = (proj, id, recs, mtimeMs) => {
 const mk = (o) => new W.Scanner({ root, now: () => NOW, minIntervalMs: 10000, ...o });
 
 writeChat('C--Work-invented-app', 'aaaa1111-0000-4000-8000-000000000001', [U(NOW - 9e5, 'go', CWD), A(NOW - 6e5, [txt('Should I update the docs?')], CWD)], NOW - 6e5);
-writeChat('-home-dev-posix-proj', 'bbbb2222-0000-4000-8000-000000000002', [U(NOW - 4e6, 'go', '/home/dev/posix-proj'), A(NOW - 3.6e6, [ask('q9', 'Which port?')], '/home/dev/posix-proj')], NOW - 3.6e6);
+writeChat('-home-you-posix-proj', 'bbbb2222-0000-4000-8000-000000000002', [U(NOW - 4e6, 'go', '/home/you/posix-proj'), A(NOW - 3.6e6, [ask('q9', 'Which port?')], '/home/you/posix-proj')], NOW - 3.6e6);
 writeChat('C--Work-invented-app', 'cccc3333-0000-4000-8000-000000000003', [U(NOW - 9e5, 'go', CWD), A(NOW - 8e5, [txt('Finished.')], CWD)], NOW - 8e5);
 writeChat('C--Work-invented-app', 'agent-dddd', [U(NOW - 9e5, 'go', CWD), A(NOW - 8e5, [txt('Shall I?')], CWD)], NOW - 8e5);
 writeChat('C--Work-old', 'eeee5555-0000-4000-8000-000000000005', [U(NOW - 40 * 864e5, 'go'), A(NOW - 40 * 864e5, [txt('Old question?')])], NOW - 40 * 864e5);
@@ -70,7 +70,7 @@ let sc = mk(); let rows = sc.scan(true);
 ok('lists exactly the two waiting chats (not the finished one, the sub-agent file or the 40-day-old one)', rows.length === 2, JSON.stringify(rows.map(r => r.id)));
 ok('longest wait first; each row has project folder, question and the time it started waiting', rows[0].project === 'posix-proj' && rows[1].project === 'invented-app' && rows[1].since === NOW - 6e5 && rows[0].question === 'Which port?', JSON.stringify(rows.map(r => [r.project, r.question])));
 ok('waited text', W.waitedText(NOW - 6e5, NOW) === '10 min' && W.waitedText(NOW - 3.6e6, NOW) === '1 h' && W.waitedText(NOW, NOW) === 'just now' && W.waitedText(NOW - 3 * 864e5, NOW) === '3 d');
-ok('resume command carries the folder and the id (Windows and POSIX)', W.resumeCommand(rows[1]).startsWith('cd /d "C:\\Work\\invented-app" && claude --resume aaaa') && W.resumeCommand(rows[0]).startsWith('cd "/home/dev/posix-proj" && claude --resume bbbb'), W.resumeCommand(rows[1]));
+ok('resume command carries the folder and the id (Windows and POSIX)', W.resumeCommand(rows[1]).startsWith('cd /d "C:\\Work\\invented-app" && claude --resume aaaa') && W.resumeCommand(rows[0]).startsWith('cd "/home/you/posix-proj" && claude --resume bbbb'), W.resumeCommand(rows[1]));
 const reads1 = sc.stats.reads; sc.scan(true);
 ok('a file that did not change (size + mtime) is not read again', sc.stats.reads === reads1, sc.stats.reads + ' vs ' + reads1);
 const ret = sc.scan(false);
@@ -103,8 +103,8 @@ ok('a chat that was cleared (a newer transcript starts with /clear right after i
 const root200 = path.join(tmp, 'p200');
 for (let i = 0; i < 200; i++) {
   const dir = path.join(root200, 'proj-' + (i % 20)); fs.mkdirSync(dir, { recursive: true });
-  const recs = []; for (let k = 0; k < 40; k++) { recs.push(U(NOW - 9e5 + k * 10, 'prompt ' + k, '/home/dev/p' + (i % 20))); recs.push(A(NOW - 9e5 + k * 10 + 5, [txt('reply ' + k + ' ' + 'lorem '.repeat(200))], '/home/dev/p' + (i % 20))); }
-  if (i % 4 === 0) recs.push(U(NOW - 8e5, 'last', '/home/dev/p0'), A(NOW - 7e5, [txt('Waiting for you. Which option?')], '/home/dev/p0'));
+  const recs = []; for (let k = 0; k < 40; k++) { recs.push(U(NOW - 9e5 + k * 10, 'prompt ' + k, '/home/you/p' + (i % 20))); recs.push(A(NOW - 9e5 + k * 10 + 5, [txt('reply ' + k + ' ' + 'lorem '.repeat(200))], '/home/you/p' + (i % 20))); }
+  if (i % 4 === 0) recs.push(U(NOW - 8e5, 'last', '/home/you/p0'), A(NOW - 7e5, [txt('Waiting for you. Which option?')], '/home/you/p0'));
   const f = path.join(dir, `id${String(i).padStart(4, '0')}-0000-4000-8000-000000000000.jsonl`); fs.writeFileSync(f, recs.map(r => JSON.stringify(r)).join('\n') + '\n');
   const d = new Date(NOW - 7e5); fs.utimesSync(f, d, d);
 }
