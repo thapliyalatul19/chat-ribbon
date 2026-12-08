@@ -70,7 +70,7 @@ const prompts = Array.from({ length: 5 }, (_, i) => ({ index: i, text: 'prompt n
   const kb = pkg.contributes.keybindings;
   const keyOf = b => b['key'];
   ok('all five commands are declared and registered by the controller', Object.keys(COMMANDS).every(k => cmds.includes(k)) && Object.keys(COMMANDS).length === 5);
-  ok('each command has a default key with a "when" that limits it to the chat or the rail', Object.keys(COMMANDS).every(k => kb.some(b => b.command === k && keyOf(b) && /claudeVSCodePanel/.test(b.when) && /housePanel\.promptRail/.test(b.when))));
+  ok('each command has a default key with a "when" that limits it to the chat or the rail', Object.keys(COMMANDS).every(k => kb.some(b => b.command === k && keyOf(b) && /claudeVSCodePanel/.test(b.when) && /chatRibbon\.promptRail/.test(b.when))));
   const taken = ['alt+k', 'alt+y', 'shift+alt+y', 'ctrl+alt+k', 'ctrl+n', 'ctrl+alt+f', 'ctrl+shift+t', 'cmd+escape', 'cmd+n', 'cmd+shift+t', 'cmd+alt+k', 'cmd+shift+escape'];
   ok('no default key is one of Claude Code\'s own default keys', kb.every(b => !taken.includes(keyOf(b).toLowerCase().replace('alt+shift', 'shift+alt'))));
   ok('no two default keys are the same', new Set(kb.map(keyOf)).size === kb.length);

@@ -148,7 +148,7 @@ function rig(settings, hasExt) {
   const hsrc = fs.readFileSync(path.join(__dirname, '..', 'lib', 'waiting-host.js'), 'utf8');
   const t2 = "this.cfg('waitingAlert', false) === true";
   ok('mutant target present (waiting-host.js)', hsrc.includes(t2));
-  fs.copyFileSync(path.join(__dirname, '..', 'lib', 'waiting.js'), path.join(tmp, 'waiting.js'));
+  fs.copyFileSync(path.join(__dirname, '..', 'lib', 'waiting.js'), path.join(tmp, 'waiting.js')); fs.copyFileSync(path.join(__dirname, '..', 'lib', 'config.js'), path.join(tmp, 'config.js'));
   fs.writeFileSync(path.join(tmp, 'waiting-host.js'), hsrc.replace(t2, 'true'));
   const MV = require(path.join(tmp, 'waiting-host.js')).WaitingView;
   const mlog = { msgs: [] };
@@ -169,7 +169,7 @@ function rig(settings, hasExt) {
   ok('an id that is no longer waiting says so and does nothing else', log.posted.some(m => m.type === 'note' && /no longer waiting/.test(m.text)));
   ok('the view manifest declares the view and two settings (alert default off)', (() => {
     const pkg = require('../package.json'); const pr = pkg.contributes.configuration.properties;
-    return pkg.contributes.views.housePanel.some(x => x.id === 'housePanel.waiting') && pr['housePanel.waitingAlert'].default === false && pr['housePanel.waitingMaxAgeDays'].default === 14;
+    return pkg.contributes.views.chatRibbon.some(x => x.id === 'chatRibbon.waiting') && pr['chatRibbon.waitingAlert'].default === false && pr['chatRibbon.waitingMaxAgeDays'].default === 14;
   })());
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

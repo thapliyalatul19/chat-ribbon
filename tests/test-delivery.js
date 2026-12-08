@@ -60,9 +60,9 @@ ok('answering questions does not reveal it', g.log.shown.length === 1);
 fs.appendFileSync(g.f, q('c')); g.rv.check();
 ok('the next new question reveals it again', g.log.shown.length === 2);
 g = rig(false); fs.writeFileSync(g.f, ''); g.rv.check(); fs.appendFileSync(g.f, q('z')); g.rv.check();
-ok('with housePanel.autoRevealDecisions off nothing is revealed', g.log.shown.length === 0 && g.log.cmds.length === 0);
+ok('with chatRibbon.autoRevealDecisions off nothing is revealed', g.log.shown.length === 0 && g.log.cmds.length === 0);
 g = rig(true, 'none'); g.rv.check(); fs.appendFileSync(g.f, q('n')); g.rv.check();
-ok('a view that was never opened this session is opened with its focus command', g.log.cmds.join() === 'housePanel.decisions.focus');
+ok('a view that was never opened this session is opened with its focus command', g.log.cmds.join() === 'chatRibbon.decisions.focus');
 
 // RED arm: the first look counts everything as new
 const sigSrc = read(path.join(root, 'lib', 'decision-signal.js'));

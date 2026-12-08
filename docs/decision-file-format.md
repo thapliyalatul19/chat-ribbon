@@ -1,7 +1,7 @@
 # Decision file format
 
 The **Open decisions** view and the **Waiting on you** bar read one file. You choose it with the setting
-`housePanel.decisionFile` (an absolute path). With the setting empty the view is hidden and the bar is not drawn.
+`chatRibbon.decisionFile` (an absolute path). With the setting empty the view is hidden and the bar is not drawn.
 
 Any program or person can write the file. The panel only reads it and, when you answer a question, appends one line to it.
 It makes no network request and runs no other program.
@@ -26,7 +26,7 @@ replaces the same field from an earlier one. So you ask a question with one line
 | `options` | list | Buttons. Each item is a string, or `{"key": "...", "label": "...", "recommended": true}`. `recommended` puts a star on it. |
 | `answer` | string | The answer. The panel writes the option's label, or your own text. |
 | `answered_at` | ISO 8601 time | When it was answered. |
-| `answered_by` | string | The panel writes `house-panel`. |
+| `answered_by` | string | The panel writes `chat-ribbon`. |
 | `acted_at` | ISO 8601 time | When the answer was carried out. |
 | `by` | string | Only on a **read** line: who consumed the answer (a program or a person). |
 | `at` | ISO 8601 time | Only on a **read** line: when it was read. |
@@ -50,7 +50,7 @@ An answer has two steps, and the file is the only channel for both.
 ```
 
 The view then shows **Read by export-job HH:MM**. A `read` line never changes the decision's state: it stays `answered` (or `acted`).
-If no `read` line appears within the time set by `housePanel.answerReadTimeoutMinutes` (default 5 minutes), the view shows
+If no `read` line appears within the time set by `chatRibbon.answerReadTimeoutMinutes` (default 5 minutes), the view shows
 **not read yet** in the warning colour and counts such answers above the "Answered or acted on" list. A decision whose state is
 `acted` counts as read. The panel never writes a `read` line itself: it only reports what the file says. There is no message
 system and no network; if nobody writes the line, the view says so.
@@ -62,7 +62,7 @@ The file `examples/decisions-delivery.example.jsonl` shows one answer that was r
 Clicking an option, or sending your own text, appends one line:
 
 ```
-{"id":"demo-1","state":"answered","answer":"Publish with a warning note","answered_at":"2026-03-02T09:20:11.000Z","answered_by":"house-panel"}
+{"id":"demo-1","state":"answered","answer":"Publish with a warning note","answered_at":"2026-03-02T09:20:11.000Z","answered_by":"chat-ribbon"}
 ```
 
 Before writing, the panel re-reads the file. Only a decision that is still `open` can be answered; if another writer got there first
@@ -76,4 +76,4 @@ The file `examples/decisions.example.jsonl` holds three invented questions. Read
 2. `demo-2` is asked with three plain-string options.
 3. `demo-3` is asked, then a second line answers it, then a third line records that it was acted on. Its merged state is `acted`.
 
-Set `housePanel.decisionFile` to the path of a copy of that file to try it. The answer you give is appended to your copy.
+Set `chatRibbon.decisionFile` to the path of a copy of that file to try it. The answer you give is appended to your copy.

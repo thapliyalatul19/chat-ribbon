@@ -1,4 +1,4 @@
-// Prompt rail webview: renders what extension.js posts; makes no network requests.
+// Ribbon webview: renders what extension.js posts; makes no network requests.
 // One scroll (the page); the page is patched turn by turn (each turn a node keyed by its transcript uuid), the
 // reader's place is kept, and "Newest" counts what arrived. The pinned "Waiting on you" bar comes from the
 // decision file when one is configured (data.ledger).
@@ -197,7 +197,7 @@
           ${you}
         </div>
         <div class="me-row">
-          <div class="avatar"${segs || replyBody || p.questions.length ? '' : ' style="visibility:hidden"'}>✦</div>
+          <div class="avatar"${segs || replyBody || p.questions.length ? '' : ' style="visibility:hidden"'}>R</div>
           <div class="me-col">
             ${segs ? segs : (replyBody ? `<div class="bubble me-b full">${replyBody}</div>` : '') +
               p.questions.filter(q => q.source === 'ask').map(q => questionCard(q, p, false)).join('')}

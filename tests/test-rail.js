@@ -1,4 +1,4 @@
-// Prompt rail parser suite. Run: node tests/test-rail.js
+// Ribbon parser suite. Run: node tests/test-rail.js
 // Arms map to the row's pass criteria; two mutants are red controls (each must LOAD, pass the
 // sanity arm, and fail exactly its target arm).
 'use strict';

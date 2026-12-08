@@ -1,4 +1,4 @@
-// Prompt Rail for Claude Code (unofficial). Reads Claude Code session transcripts from disk and
+// Chat Ribbon for Claude Code. Reads Claude Code session transcripts from disk and
 // shows your prompts, the first line of each reply and open questions. Makes no network requests.
 'use strict';
 const vscode = require('vscode');
@@ -7,6 +7,7 @@ const os = require('os');
 const path = require('path');
 const rail = require('./lib/rail');
 const actions = require('./lib/actions');
+const cfg = require('./lib/config');
 const decisionfile = require('./lib/decisionfile');
 const details = require('./lib/details');
 const navhost = require('./lib/nav-host');
@@ -15,13 +16,13 @@ const signal = require('./lib/decision-signal');
 const { Reveal } = require('./lib/decision-reveal');
 
 function projectsRoot() {
-  const c = vscode.workspace.getConfiguration('housePanel').get('projectsDir');
+  const c = cfg.getSetting(vscode, 'projectsDir');
   return c && c.trim() ? c.trim() : path.join(os.homedir(), '.claude', 'projects');
 }
 
 // The decision file (docs/decision-file-format.md). Empty setting = the Open decisions view is hidden.
 function decisionFile() {
-  const c = vscode.workspace.getConfiguration('housePanel').get('decisionFile');
+  const c = cfg.getSetting(vscode, 'decisionFile');
   return c && String(c).trim() ? String(c).trim() : '';
 }
 
@@ -111,7 +112,7 @@ class RailProvider {
   }
 
   log(line) {
-    if (!this.out) this.out = vscode.window.createOutputChannel('House Panel');
+    if (!this.out) this.out = vscode.window.createOutputChannel('Chat Ribbon');
     this.out.appendLine(`${new Date().toLocaleTimeString()} ${line}`);
   }
 
@@ -145,14 +146,14 @@ class RailProvider {
     if (quiet && file === this.watchedFile) return;
     // A transcript that did not change (size + mtime, same options) is not parsed again; the last parse is posted as is.
     let sig = null;
-    try { const st = fs.statSync(file); sig = [file, st.size, st.mtimeMs, vscode.workspace.getConfiguration('housePanel').get('followClear')].join('|'); } catch { sig = null; }
+    try { const st = fs.statSync(file); sig = [file, st.size, st.mtimeMs, cfg.getSetting(vscode, 'followClear')].join('|'); } catch { sig = null; }
     if (sig && sig === this.parsedSig && this.lastMsg && this.lastMsg.file === file && this.lastMsg.pinned === !!this.pinned) { this.applyDecisions(true); return; }
     this.parsedSig = sig;
     let data = { files: [], prompts: [], open: [], title: null };
     let error = null;
     if (file) {
       try {
-        const follow = vscode.workspace.getConfiguration('housePanel').get('followClear');
+        const follow = cfg.getSetting(vscode, 'followClear');
         data = follow ? rail.sitting(file) : { ...rail.parseFile(file), files: [file] };
       } catch (e) { error = String(e && e.message || e); }
       this.watch(file);
@@ -237,7 +238,7 @@ class RailProvider {
     return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="${css}"><title>Prompt rail</title></head>
+<link rel="stylesheet" href="${css}"><title>Ribbon</title></head>
 <body>
 <header>
   <div class="top">
@@ -260,7 +261,7 @@ class RailProvider {
   }
 }
 
-// ---- Open decisions view: one card at a time from the decision file. Hidden until housePanel.decisionFile names a file. ----
+// ---- Open decisions view: one card at a time from the decision file. Hidden until chatRibbon.decisionFile names a file. ----
 const shared = { decisions: null, reveal: null };
 
 class DecisionsView {
@@ -299,7 +300,7 @@ class DecisionsView {
     const r = decisionfile.readFile(f);
     const open = decisionfile.openList(r.records);
     this.view.badge = open.length ? { value: open.length, tooltip: open.length + ' open question(s)' } : undefined;
-    const now = Date.now(), tmo = vscode.workspace.getConfiguration('housePanel').get('answerReadTimeoutMinutes');
+    const now = Date.now(), tmo = cfg.getSetting(vscode, 'answerReadTimeoutMinutes');
     const done = decisionfile.doneList(r.records).map(d => ({ ...d, delivery: signal.deliveryOf(d, now, tmo) }));
     if (this.view.visible) this.view.webview.postMessage({ type: 'data', file: f, error: r.error, open, done });
     if (shared.reveal) shared.reveal.check();
@@ -316,7 +317,7 @@ class DecisionsView {
 }
 
 function setDecisionContext() {
-  void vscode.commands.executeCommand('setContext', 'housePanel.hasDecisionFile', !!decisionFile());
+  void vscode.commands.executeCommand('setContext', 'chatRibbon.hasDecisionFile', !!decisionFile());
 }
 
 function activate(ctx) {
@@ -324,26 +325,26 @@ function activate(ctx) {
   const decisions = new DecisionsView(ctx);
   shared.rail = provider; shared.decisions = decisions;
   shared.reveal = new Reveal({ vscode, getFile: decisionFile, getView: () => decisions.view, log: l => provider.log(l),
-    enabled: () => vscode.workspace.getConfiguration('housePanel').get('autoRevealDecisions') !== false });
+    enabled: () => cfg.getSetting(vscode, 'autoRevealDecisions') !== false });
   // Look at the file every 5 s even when the Open decisions view has never been opened this session.
   const revealTimer = setInterval(() => { try { shared.reveal.check(); } catch { /* unreadable file: try again later */ } }, 5000);
   setDecisionContext();
   const waitingView = new waitinghost.WaitingView({ vscode, extensionUri: ctx.extensionUri, projectsRoot, log: l => provider.log(l) });
-  if (vscode.workspace.getConfiguration('housePanel').get('waitingAlert') === true) waitingView.start();
+  if (cfg.getSetting(vscode, 'waitingAlert') === true) waitingView.start();
   ctx.subscriptions.push(
-    vscode.window.registerWebviewViewProvider('housePanel.waiting', waitingView, { webviewOptions: { retainContextWhenHidden: true } }),
-    vscode.workspace.onDidChangeConfiguration(e => { if (e.affectsConfiguration('housePanel.waitingAlert') && vscode.workspace.getConfiguration('housePanel').get('waitingAlert') === true) waitingView.start(); }),
+    vscode.window.registerWebviewViewProvider('chatRibbon.waiting', waitingView, { webviewOptions: { retainContextWhenHidden: true } }),
+    vscode.workspace.onDidChangeConfiguration(e => { if (cfg.affects(e, 'waitingAlert') && cfg.getSetting(vscode, 'waitingAlert') === true) waitingView.start(); }),
     { dispose: () => waitingView.stop() },
-    vscode.window.registerWebviewViewProvider('housePanel.decisions', decisions, { webviewOptions: { retainContextWhenHidden: true } }),
-    vscode.workspace.onDidChangeConfiguration(e => { if (e.affectsConfiguration('housePanel.decisionFile')) { setDecisionContext(); provider.restartDecisionWatch(); provider.applyDecisions(true); decisions.refresh(); } }),
+    vscode.window.registerWebviewViewProvider('chatRibbon.decisions', decisions, { webviewOptions: { retainContextWhenHidden: true } }),
+    vscode.workspace.onDidChangeConfiguration(e => { if (cfg.affects(e, 'decisionFile')) { setDecisionContext(); provider.restartDecisionWatch(); provider.applyDecisions(true); decisions.refresh(); } }),
     { dispose: () => decisions.stop() },
     { dispose: () => clearInterval(revealTimer) },
-    vscode.window.registerWebviewViewProvider('housePanel.promptRail', provider, { webviewOptions: { retainContextWhenHidden: true } }),
+    vscode.window.registerWebviewViewProvider('chatRibbon.promptRail', provider, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.window.tabGroups.onDidChangeTabs(() => provider.onActiveTab()),
     vscode.window.tabGroups.onDidChangeTabGroups(() => provider.onActiveTab()),
-    vscode.commands.registerCommand('housePanel.refresh', () => provider.refresh()),
+    vscode.commands.registerCommand('chatRibbon.refresh', () => provider.refresh()),
     ...Object.entries(navhost.COMMANDS).map(([cmd, op]) => vscode.commands.registerCommand(cmd, () => provider.nav.run(op))),
-    vscode.commands.registerCommand('housePanel.pickSession', async () => {
+    vscode.commands.registerCommand('chatRibbon.pickSession', async () => {
       const s = rail.listSessions(workspaceDirs(), 40);
       const pick = await vscode.window.showQuickPick(
         [{ label: 'Newest session (follow)', file: null }].concat(s.map(x => ({

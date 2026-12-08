@@ -1,4 +1,4 @@
-/* Prompt rail, chat-thread layout. Colours come from VS Code
+/* Ribbon, chat-thread layout. Colours come from VS Code
    theme variables (with fallbacks), so light and dark themes both work. */
 :root {
   --accent: var(--vscode-button-background, #0e639c);
@@ -87,7 +87,7 @@ main { padding-top: 6px; }
 
 .me-row { display: flex; gap: 8px; margin-top: 8px; align-items: flex-start; }
 .avatar { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: .85em;
-  color: #fff; background: radial-gradient(circle at 30% 30%, #f0a37a, #c96442 70%); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  color: #F9FAFB; font-weight: 600; background: #374151; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
 .me-col { min-width: 0; flex: 1; display: flex; flex-direction: column; align-items: flex-start; }
 .me-b { background: var(--surface); border: 1px solid var(--line); border-top-left-radius: 5px; max-width: 100%; }
 .me-b.full { width: 100%; }   /* no inner scroll box; a long reply is shown whole and the page scrolls */

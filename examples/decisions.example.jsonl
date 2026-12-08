@@ -1,5 +1,5 @@
 {"id":"demo-1","state":"open","question":"The nightly export finished with 3 warnings. Publish it anyway?","asker":"Export job","asked_at":"2026-03-02T09:15:00Z","blocks":"Monday report","options":[{"key":"publish","label":"Publish with a warning note","recommended":true},{"key":"hold","label":"Hold until the warnings are fixed"}]}
 {"id":"demo-2","state":"open","question":"Which colour should the new status badge use?","asker":"Design helper","asked_at":"2026-03-02T10:40:00Z","options":["Green","Blue","Grey"]}
 {"id":"demo-3","state":"open","question":"Delete the three old test environments?","asker":"Cleanup script","asked_at":"2026-03-01T16:05:00Z","blocks":"Disk space","options":[{"key":"yes","label":"Delete them"},{"key":"no","label":"Keep them","recommended":true}]}
-{"id":"demo-3","state":"answered","answer":"Keep them","answered_at":"2026-03-02T08:00:00Z","answered_by":"house-panel"}
+{"id":"demo-3","state":"answered","answer":"Keep them","answered_at":"2026-03-02T08:00:00Z","answered_by":"chat-ribbon"}
 {"id":"demo-3","state":"acted","acted_at":"2026-03-02T08:05:00Z","note":"Left in place"}

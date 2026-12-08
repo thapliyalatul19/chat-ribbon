@@ -53,6 +53,22 @@ const after = `(async function(){ const post = d => { window.dispatchEvent(new M
 })();`;
 shot(railPage({ after }), path.join(root, 'images', 'rail-search-details.png'), 520, 900);
 
+// 1b. The ribbon: prompts, one-line replies, a pinned Waiting on you bar (open question from the transcript). Neutral avatar.
+{
+  const lines2 = [
+    U(at(0, 90), 'Check why the nightly export is slow.'),
+    A(at(0, 89), [txt('The export spends most of its time waiting on the disk. I moved the temp folder to the faster drive and it now finishes in 4 minutes instead of 19.')]),
+    U(at(0, 40), 'Great. Publish it, and tell me if anything looks odd.'),
+    A(at(0, 39), [txt('Published. Three warnings came up about empty rows; they look harmless. Do you want me to keep the empty rows or drop them in future runs?')]),
+  ];
+  const p2 = rail.parseLines(lines2);
+  const prompts2 = details.present(p2.prompts, { folders: [WS], now: now.getTime(), mtimes: {} });
+  prompts2.forEach(p => { p.tid = 'turn-' + p.index; });
+  const msg2 = { type: 'data', sessions: [], file: 'demo.jsonl', pinned: false, data: { files: ['demo.jsonl'], title: 'Nightly export check', prompts: prompts2, open: p2.open }, error: null };
+  const after2 = `(async function(){ window.dispatchEvent(new MessageEvent('message', { data: ${JSON.stringify(msg2)} })); await new Promise(r => setTimeout(r, 150)); window.scrollTo(0, 0); })();`;
+  shot(railPage({ after: after2 }), path.join(root, 'images', 'ribbon.png'), 520, 640);
+}
+
 // 2. Chats waiting on you
 const theme = read(path.join(root, 'tests/fixtures/theme.css'));
 const stub = '<script>window.acquireVsCodeApi=()=>({getState:()=>({}),setState(){},postMessage(){}});</script>';

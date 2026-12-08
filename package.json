@@ -1,7 +1,7 @@
 {
-  "name": "house-panel",
-  "displayName": "House Panel: Prompt Rail for Claude Code (unofficial)",
-  "description": "Unofficial prompt rail for Claude Code sessions in VS Code: your prompts, the first line of each reply and open questions pinned on top; keyboard commands, search, per-prompt details, a list of chats waiting on you, and an optional Open decisions view from a JSON Lines file. Not affiliated with Anthropic.",
+  "name": "chat-ribbon",
+  "displayName": "Chat Ribbon for Claude Code",
+  "description": "Your prompts, responses and open decisions - one click away. A side panel for Claude Code chats in VS Code: keyboard navigation, search, per-prompt details, chats waiting on you. Local-first. Unofficial; not affiliated with Anthropic.",
   "version": "0.3.0",
   "publisher": "thapliyalatul19",
   "author": "Atul Thapliyal",
@@ -9,18 +9,17 @@
   "icon": "icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/thapliyalatul19/house-panel"
+    "url": "https://github.com/thapliyalatul19/chat-ribbon"
   },
   "bugs": {
-    "url": "https://github.com/thapliyalatul19/house-panel/issues"
+    "url": "https://github.com/thapliyalatul19/chat-ribbon/issues"
   },
-  "homepage": "https://github.com/thapliyalatul19/house-panel#readme",
+  "homepage": "https://github.com/thapliyalatul19/chat-ribbon#readme",
   "keywords": [
-    "claude",
     "claude code",
     "prompt history",
+    "chat navigation",
     "transcript",
-    "chat",
     "sidebar"
   ],
   "engines": {
@@ -31,7 +30,7 @@
   ],
   "main": "./extension.js",
   "scripts": {
-    "test": "node tests/test-rail.js && node tests/test-segments.js && node tests/test-title.js && node tests/test-question-full.js && node tests/test-decisionfile.js && node tests/test-rail-scroll.js && node tests/test-decisions-view.js && node tests/test-nav.js && node tests/test-details.js && node tests/test-panel-ui.js && node tests/test-waiting.js && node tests/test-waiting-view.js && node tests/test-delivery.js && node tests/test-no-network.js && node scripts/check-credit.js"
+    "test": "node tests/test-rail.js && node tests/test-segments.js && node tests/test-title.js && node tests/test-question-full.js && node tests/test-decisionfile.js && node tests/test-rail-scroll.js && node tests/test-decisions-view.js && node tests/test-nav.js && node tests/test-details.js && node tests/test-panel-ui.js && node tests/test-waiting.js && node tests/test-waiting-view.js && node tests/test-delivery.js && node tests/test-config.js && node tests/test-no-network.js && node scripts/check-credit.js"
   },
   "activationEvents": [
     "onStartupFinished"
@@ -40,130 +39,185 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "housePanel",
-          "title": "House Panel",
+          "id": "chatRibbon",
+          "title": "Chat Ribbon",
           "icon": "media/rail.svg"
         }
       ]
     },
     "views": {
-      "housePanel": [
+      "chatRibbon": [
         {
           "type": "webview",
-          "id": "housePanel.promptRail",
-          "name": "Prompt rail"
+          "id": "chatRibbon.promptRail",
+          "name": "Ribbon"
         },
         {
           "type": "webview",
-          "id": "housePanel.decisions",
+          "id": "chatRibbon.decisions",
           "name": "Open decisions",
-          "when": "housePanel.hasDecisionFile"
+          "when": "chatRibbon.hasDecisionFile"
         },
         {
           "type": "webview",
-          "id": "housePanel.waiting",
+          "id": "chatRibbon.waiting",
           "name": "Chats waiting on you"
         }
       ]
     },
     "commands": [
       {
-        "command": "housePanel.refresh",
-        "title": "Prompt rail: Refresh"
+        "command": "chatRibbon.refresh",
+        "title": "Chat Ribbon: Refresh"
       },
       {
-        "command": "housePanel.pickSession",
-        "title": "Prompt rail: Pick session"
+        "command": "chatRibbon.pickSession",
+        "title": "Chat Ribbon: Pick session"
       },
       {
-        "command": "housePanel.nextPrompt",
-        "title": "Prompt rail: Next prompt"
+        "command": "chatRibbon.nextPrompt",
+        "title": "Chat Ribbon: Next prompt"
       },
       {
-        "command": "housePanel.previousPrompt",
-        "title": "Prompt rail: Previous prompt"
+        "command": "chatRibbon.previousPrompt",
+        "title": "Chat Ribbon: Previous prompt"
       },
       {
-        "command": "housePanel.firstPrompt",
-        "title": "Prompt rail: First prompt"
+        "command": "chatRibbon.firstPrompt",
+        "title": "Chat Ribbon: First prompt"
       },
       {
-        "command": "housePanel.lastPrompt",
-        "title": "Prompt rail: Last prompt"
+        "command": "chatRibbon.lastPrompt",
+        "title": "Chat Ribbon: Last prompt"
       },
       {
-        "command": "housePanel.goToPrompt",
-        "title": "Prompt rail: Go to prompt number…"
+        "command": "chatRibbon.goToPrompt",
+        "title": "Chat Ribbon: Go to prompt number…"
       }
     ],
     "configuration": {
-      "title": "House Panel",
+      "title": "Chat Ribbon",
       "properties": {
-        "housePanel.projectsDir": {
+        "chatRibbon.projectsDir": {
           "type": "string",
           "default": "",
           "description": "Claude Code projects folder. Empty = ~/.claude/projects."
         },
-        "housePanel.followClear": {
+        "chatRibbon.followClear": {
           "type": "boolean",
           "default": true,
           "description": "Join a cleared window's earlier transcript (same title, under 30 minutes apart) into one rail."
         },
-        "housePanel.decisionFile": {
+        "chatRibbon.decisionFile": {
           "type": "string",
           "default": "",
           "description": "Path of a decision file (JSON Lines, see docs/decision-file-format.md). Empty = the Open decisions view is hidden and the Waiting on you bar is not drawn. Answering a question appends one line to this file."
         },
-        "housePanel.waitingAlert": {
+        "chatRibbon.waitingAlert": {
           "type": "boolean",
           "default": false,
           "description": "Show one notification when a Claude Code chat starts waiting on you (its last turn ended in a question). Off by default. Never plays a sound."
         },
-        "housePanel.waitingMaxAgeDays": {
+        "chatRibbon.waitingMaxAgeDays": {
           "type": "number",
           "default": 14,
           "minimum": 1,
           "description": "Chats whose transcript was last written more than this many days ago are not listed in Chats waiting on you."
         },
-        "housePanel.answerReadTimeoutMinutes": {
+        "chatRibbon.answerReadTimeoutMinutes": {
           "type": "number",
           "default": 5,
           "minimum": 1,
           "description": "After you answer a decision, how many minutes to wait for a \"read\" line in the decision file before the view says \"not read yet\"."
         },
-        "housePanel.autoRevealDecisions": {
+        "chatRibbon.autoRevealDecisions": {
           "type": "boolean",
           "default": true,
           "description": "Bring the Open decisions view into sight (without taking keyboard focus) when a new open question appears in the decision file."
+        },
+        "housePanel.projectsDir": {
+          "type": "string",
+          "default": "",
+          "description": "Claude Code projects folder. Empty = ~/.claude/projects.",
+          "deprecationMessage": "Renamed to chatRibbon.projectsDir. The old key is still read when the new one is not set.",
+          "markdownDeprecationMessage": "Renamed to `chatRibbon.projectsDir`. The old key is still read when the new one is not set."
+        },
+        "housePanel.followClear": {
+          "type": "boolean",
+          "default": true,
+          "description": "Join a cleared window's earlier transcript (same title, under 30 minutes apart) into one rail.",
+          "deprecationMessage": "Renamed to chatRibbon.followClear. The old key is still read when the new one is not set.",
+          "markdownDeprecationMessage": "Renamed to `chatRibbon.followClear`. The old key is still read when the new one is not set."
+        },
+        "housePanel.decisionFile": {
+          "type": "string",
+          "default": "",
+          "description": "Path of a decision file (JSON Lines, see docs/decision-file-format.md). Empty = the Open decisions view is hidden and the Waiting on you bar is not drawn. Answering a question appends one line to this file.",
+          "deprecationMessage": "Renamed to chatRibbon.decisionFile. The old key is still read when the new one is not set.",
+          "markdownDeprecationMessage": "Renamed to `chatRibbon.decisionFile`. The old key is still read when the new one is not set."
+        },
+        "housePanel.waitingAlert": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show one notification when a Claude Code chat starts waiting on you (its last turn ended in a question). Off by default. Never plays a sound.",
+          "deprecationMessage": "Renamed to chatRibbon.waitingAlert. The old key is still read when the new one is not set.",
+          "markdownDeprecationMessage": "Renamed to `chatRibbon.waitingAlert`. The old key is still read when the new one is not set."
+        },
+        "housePanel.waitingMaxAgeDays": {
+          "type": "number",
+          "default": 14,
+          "minimum": 1,
+          "description": "Chats whose transcript was last written more than this many days ago are not listed in Chats waiting on you.",
+          "deprecationMessage": "Renamed to chatRibbon.waitingMaxAgeDays. The old key is still read when the new one is not set.",
+          "markdownDeprecationMessage": "Renamed to `chatRibbon.waitingMaxAgeDays`. The old key is still read when the new one is not set."
+        },
+        "housePanel.answerReadTimeoutMinutes": {
+          "type": "number",
+          "default": 5,
+          "minimum": 1,
+          "description": "After you answer a decision, how many minutes to wait for a \"read\" line in the decision file before the view says \"not read yet\".",
+          "deprecationMessage": "Renamed to chatRibbon.answerReadTimeoutMinutes. The old key is still read when the new one is not set.",
+          "markdownDeprecationMessage": "Renamed to `chatRibbon.answerReadTimeoutMinutes`. The old key is still read when the new one is not set."
+        },
+        "housePanel.autoRevealDecisions": {
+          "type": "boolean",
+          "default": true,
+          "description": "Bring the Open decisions view into sight (without taking keyboard focus) when a new open question appears in the decision file.",
+          "deprecationMessage": "Renamed to chatRibbon.autoRevealDecisions. The old key is still read when the new one is not set.",
+          "markdownDeprecationMessage": "Renamed to `chatRibbon.autoRevealDecisions`. The old key is still read when the new one is not set."
         }
       }
     },
     "keybindings": [
       {
-        "command": "housePanel.nextPrompt",
+        "command": "chatRibbon.nextPrompt",
         "key": "alt+shift+down",
-        "when": "activeWebviewPanelId == 'claudeVSCodePanel' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || focusedView == 'housePanel.promptRail'"
+        "when": "activeWebviewPanelId == 'claudeVSCodePanel' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || focusedView == 'chatRibbon.promptRail'"
       },
       {
-        "command": "housePanel.previousPrompt",
+        "command": "chatRibbon.previousPrompt",
         "key": "alt+shift+up",
-        "when": "activeWebviewPanelId == 'claudeVSCodePanel' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || focusedView == 'housePanel.promptRail'"
+        "when": "activeWebviewPanelId == 'claudeVSCodePanel' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || focusedView == 'chatRibbon.promptRail'"
       },
       {
-        "command": "housePanel.firstPrompt",
+        "command": "chatRibbon.firstPrompt",
         "key": "alt+shift+home",
-        "when": "activeWebviewPanelId == 'claudeVSCodePanel' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || focusedView == 'housePanel.promptRail'"
+        "when": "activeWebviewPanelId == 'claudeVSCodePanel' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || focusedView == 'chatRibbon.promptRail'"
       },
       {
-        "command": "housePanel.lastPrompt",
+        "command": "chatRibbon.lastPrompt",
         "key": "alt+shift+end",
-        "when": "activeWebviewPanelId == 'claudeVSCodePanel' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || focusedView == 'housePanel.promptRail'"
+        "when": "activeWebviewPanelId == 'claudeVSCodePanel' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || focusedView == 'chatRibbon.promptRail'"
       },
       {
-        "command": "housePanel.goToPrompt",
+        "command": "chatRibbon.goToPrompt",
         "key": "alt+shift+g",
-        "when": "activeWebviewPanelId == 'claudeVSCodePanel' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || focusedView == 'housePanel.promptRail'"
+        "when": "activeWebviewPanelId == 'claudeVSCodePanel' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || focusedView == 'chatRibbon.promptRail'"
       }
     ]
+  },
+  "galleryBanner": {
+    "color": "#111827",
+    "theme": "dark"
   }
 }

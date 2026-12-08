@@ -39,7 +39,7 @@ const after = fs.readFileSync(f, 'utf8');
 ok('answering by option key saves, and stores the option label', a1.saved && JSON.parse(after.trim().split('\n').pop()).answer === 'Publish with a warning note');
 ok('the file only grew: the old text is untouched and one line was added', after.startsWith(before) && after.slice(before.length).split('\n').filter(Boolean).length === 1);
 const lastLine = JSON.parse(after.trim().split('\n').pop());
-ok('the line has the documented fields', lastLine.id === 'demo-1' && lastLine.state === 'answered' && lastLine.answered_at === '2026-03-02T12:01:00.000Z' && lastLine.answered_by === 'house-panel');
+ok('the line has the documented fields', lastLine.id === 'demo-1' && lastLine.state === 'answered' && lastLine.answered_at === '2026-03-02T12:01:00.000Z' && lastLine.answered_by === 'chat-ribbon');
 const r2 = D.parse(after);
 ok('the decision is now answered and leaves the open list', r2.find(r => r.id === 'demo-1').state === 'answered' && D.openList(r2).map(r => r.id).join() === 'demo-2');
 const a2 = D.answer(f, 'demo-1', 'hold');
@@ -75,10 +75,10 @@ ok('RED arm: without the check a second answer is accepted (the refusal test abo
 
 // ---- hidden until the setting names a file: the view, the setting and the context key ----
 const pkg = require('../package.json');
-const view = pkg.contributes.views.housePanel.find(v => v.id === 'housePanel.decisions');
-ok('the Open decisions view is declared with a when-clause on housePanel.hasDecisionFile', !!view && view.when === 'housePanel.hasDecisionFile');
-ok('the setting housePanel.decisionFile defaults to empty', pkg.contributes.configuration.properties['housePanel.decisionFile'].default === '');
-ok('the prompt rail has no when-clause (always shown)', !pkg.contributes.views.housePanel.find(v => v.id === 'housePanel.promptRail').when);
+const view = pkg.contributes.views.chatRibbon.find(v => v.id === 'chatRibbon.decisions');
+ok('the Open decisions view is declared with a when-clause on chatRibbon.hasDecisionFile', !!view && view.when === 'chatRibbon.hasDecisionFile');
+ok('the setting chatRibbon.decisionFile defaults to empty', pkg.contributes.configuration.properties['chatRibbon.decisionFile'].default === '');
+ok('the ribbon has no when-clause (always shown)', !pkg.contributes.views.chatRibbon.find(v => v.id === 'chatRibbon.promptRail').when);
 
 // activate() with a stubbed vscode: the context key follows the setting
 const Module = require('module');
@@ -100,7 +100,7 @@ function activateWith(settingValue) {
     require('../extension.js').activate({ subscriptions: subs, extensionUri: { fsPath: path.join(__dirname, '..') } });
     subs.forEach(s => s && s.dispose && s.dispose());
   } finally { Module._load = orig; }
-  return calls.filter(c => c[0] === 'setContext' && c[1] === 'housePanel.hasDecisionFile').map(c => c[2]);
+  return calls.filter(c => c[0] === 'setContext' && c[1] === 'chatRibbon.hasDecisionFile').map(c => c[2]);
 }
 ok('with no decision file set the context key is false (view hidden)', activateWith('').join() === 'false');
 ok('with a decision file set the context key is true (view shown)', activateWith(f).join() === 'true');
