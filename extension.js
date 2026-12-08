@@ -12,6 +12,7 @@ const decisionfile = require('./lib/decisionfile');
 const details = require('./lib/details');
 const navhost = require('./lib/nav-host');
 const waitinghost = require('./lib/waiting-host');
+const foreignViews = require('./lib/foreign-views');
 const signal = require('./lib/decision-signal');
 const { Reveal } = require('./lib/decision-reveal');
 
@@ -359,6 +360,7 @@ function activate(ctx) {
     }),
     { dispose: () => provider.stop() });
   navhost.register(vscode, provider.nav, ctx.subscriptions);
+  foreignViews.register(vscode, ctx.subscriptions);
 }
 
 function deactivate() {}

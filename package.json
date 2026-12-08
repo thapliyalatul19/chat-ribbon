@@ -192,27 +192,27 @@
       {
         "command": "chatRibbon.nextPrompt",
         "key": "alt+shift+down",
-        "when": "focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible))))"
+        "when": "focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && activeViewlet not in chatRibbon.foreignWebviews && activeAuxiliary not in chatRibbon.foreignWebviews && activePanel not in chatRibbon.foreignWebviews && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible))))"
       },
       {
         "command": "chatRibbon.previousPrompt",
         "key": "alt+shift+up",
-        "when": "focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible))))"
+        "when": "focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && activeViewlet not in chatRibbon.foreignWebviews && activeAuxiliary not in chatRibbon.foreignWebviews && activePanel not in chatRibbon.foreignWebviews && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible))))"
       },
       {
         "command": "chatRibbon.firstPrompt",
         "key": "alt+shift+home",
-        "when": "focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible))))"
+        "when": "focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && activeViewlet not in chatRibbon.foreignWebviews && activeAuxiliary not in chatRibbon.foreignWebviews && activePanel not in chatRibbon.foreignWebviews && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible))))"
       },
       {
         "command": "chatRibbon.lastPrompt",
         "key": "alt+shift+end",
-        "when": "focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible))))"
+        "when": "focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && activeViewlet not in chatRibbon.foreignWebviews && activeAuxiliary not in chatRibbon.foreignWebviews && activePanel not in chatRibbon.foreignWebviews && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible))))"
       },
       {
         "command": "chatRibbon.goToPrompt",
         "key": "alt+shift+g",
-        "when": "focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible))))"
+        "when": "focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && activeViewlet not in chatRibbon.foreignWebviews && activeAuxiliary not in chatRibbon.foreignWebviews && activePanel not in chatRibbon.foreignWebviews && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible))))"
       }
     ]
   },

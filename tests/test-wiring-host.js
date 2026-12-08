@@ -160,13 +160,13 @@ async function navCase(s, command, want) {
     eq(v.last('select').index, 31, 'selection');
     ok(!pasted(s.h), 'pasted into whatever had focus: ' + s.h.log.commands.map(c => c.id).join(' '));
     eq(s.h.log.clipboard, [], 'clipboard written');
-    ok(s.h.log.status.some(x => /editor tab/.test(x)), 'no message: ' + s.h.log.status.join(' / '));
+    ok(s.h.log.status.some(x => /open the chat in an editor tab to scroll it/.test(x)), 'no message: ' + s.h.log.status.join(' / '));
   }, { chatTab: false });
   await t('no chat in an editor tab: the "Jump to in chat" button pastes nothing and says why', async s => {
     const { v, prompts } = ribbon(s, null);
     await v.receive({ type: 'jump', i: 40, text: prompts[40].text });
     ok(!pasted(s.h) && s.h.log.clipboard.length === 0, 'pasted or wrote the clipboard');
-    ok(s.h.log.status.some(x => /editor tab/.test(x)), 'no message');
+    ok(s.h.log.status.some(x => /open the chat in an editor tab to scroll it/.test(x)), 'no message');
   }, { chatTab: false });
   await t('the chat tab in the second column is focused before its find box opens', async s => {
     const { v, prompts } = ribbon(s, null);

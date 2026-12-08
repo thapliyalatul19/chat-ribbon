@@ -9,7 +9,7 @@ const data = require('./fixtures/keybinding-contexts.json');
 let passed = 0, failed = 0;
 const ok = (n, c, i) => { (c ? passed++ : failed++); console.log(`${c ? 'PASS' : 'FAIL'}  ${n}${i && !c ? '  got ' + i : ''}`); };
 
-function evaluate(expr, names) {
+function evaluate(expr, names, sets = {}) {
   const have = new Set(names);
   const tokens = expr.match(/\(|\)|\|\||&&|!(?!=)|==|'[^']*'|[A-Za-z][\w.\-]*/g);
   let i = 0;
@@ -19,6 +19,13 @@ function evaluate(expr, names) {
     const t = tokens[i++];
     if (t === '!') return !unary();
     if (t === '(') { const v = or(); if (tokens[i++] !== ')') throw new Error('unbalanced: ' + expr); return v; }
+    // "key not in set" / "key in set": the set is a context the extension sets (VS Code's "in" operator)
+    if (tokens[i] === 'in' || tokens[i] === 'not') {
+      const not = tokens[i] === 'not'; i += not ? 2 : 1;
+      const list = sets[tokens[i++]] || [];
+      const hit = [...have].some(x => x.startsWith(t + " == '") && list.includes(x.slice(t.length + 5, -1)));
+      return not ? !hit : hit;
+    }
     if (tokens[i] === '==') { i++; return have.has(`${t} == ${tokens[i++]}`); }
     // the fixtures record "!focusedView" when no view is focused; any other bare name is true only when it was measured
     if (t === 'focusedView') return !have.has('!focusedView');
@@ -42,6 +49,33 @@ ok('the chat tab\'s own find box (where "Jump to in chat" leaves the cursor): ke
   evaluate(when, spot('chat-editor-tab-input').filter(x => x !== 'editorAreaFocus').concat('inputFocus', 'webviewFindWidgetVisible', 'webviewFindWidgetFocused')));
 ok('no Claude Code view in sight and no chat tab: keys are left alone',
   !evaluate(when, spot('chat-sidebar-input').filter(x => !/claude/i.test(x))));
+
+// Another extension's own side-bar page. Measured in a real window: with its text box focused VS Code reports the same
+// conditions as for Claude's box, except which container is open. The extension lists those containers itself.
+let foreign = { containers: () => [] };
+try { foreign = require('../lib/foreign-views'); } catch { /* the checks below then fail */ }
+const ext = (id, views) => ({ id, packageJSON: { contributes: { views } } });
+const web = id => [{ type: 'webview', id }];
+const list = foreign.containers([
+  ext('walkkit.rel9-testbox', { rel9left: web('rel9.left'), rel9right: web('rel9.right') }),
+  ext('some.tree', { explorer: [{ id: 'a.tree' }], treeOnly: [{ id: 'b.tree' }] }),
+  ext('some.scmpage', { scm: web('c.page') }),
+  ext('Anthropic.claude-code', { 'claude-sidebar-secondary': web('claudeVSCodeSidebarSecondary') }),
+  ext('thapliyalatul19.chat-ribbon', { chatRibbon: web('chatRibbon.promptRail') }),
+]);
+ok('containers with another extension\'s page are listed; trees, Claude Code and the ribbon are not',
+  JSON.stringify(list) === JSON.stringify(['workbench.view.extension.rel9left', 'workbench.view.extension.rel9right', 'workbench.view.scm']), JSON.stringify(list));
+const sets = { 'chatRibbon.foreignWebviews': list };
+const bare = spot('chat-sidebar-input').filter(x => !/^active(Viewlet|Auxiliary|Panel) /.test(x));
+for (const [label, extra] of [
+  ['left side bar', "activeViewlet == 'workbench.view.extension.rel9left'"],
+  ['right side bar', "activeAuxiliary == 'workbench.view.extension.rel9right'"],
+  ['panel', "activePanel == 'workbench.view.extension.rel9left'"],
+  ['Source Control view', "activeViewlet == 'workbench.view.scm'"],
+]) ok(`text box of another extension's page, ${label}: keys are left alone`, !evaluate(when, bare.concat(extra), sets));
+for (const s of data.spots) ok(`${s.spot}, with another extension's page installed: unchanged`, evaluate(when, s.true, sets) === s.keysShouldFire);
+ok('Claude box with a tree-only container open beside it: keys still fire',
+  evaluate(when, bare.concat("activeViewlet == 'workbench.view.extension.treeOnly'"), sets));
 
 console.log(`\nkeybindings: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
