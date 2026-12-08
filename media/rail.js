@@ -5,6 +5,7 @@
 (function () {
   const vscode = acquireVsCodeApi();
   const $ = id => document.getElementById(id);
+  const HP = window.HP || { collect: () => '', first: () => undefined, any: () => false, each: () => {}, ctx: {} };   // optional modules (media/hp-core.js)
   const saved = vscode.getState() || {};
   let last = null;
   let filter = saved.filter || '';
@@ -71,6 +72,10 @@
   $('session').onchange = e => vscode.postMessage({ type: 'pick', file: e.target.value || null });
   $('filter').value = filter;
   $('filter').oninput = e => { filter = e.target.value; save(); render(); };
+  HP.ctx.filter = () => filter;
+  HP.ctx.last = () => last;
+  HP.ctx.post = m => vscode.postMessage(m);
+  HP.ctx.setFilter = v => { filter = v; $('filter').value = v; save(); render(); };
 
   // ---- scroll: one scroll, the page. Following the newest turn only while the reader sits at the bottom. ----
   const atBottom = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 60;
@@ -88,6 +93,7 @@
   window.addEventListener('message', e => {
     const m = e.data;
     if (!m) return;
+    if (HP.any('onMessage', m, HP.ctx)) return;
     if (m.type === 'result') return onResult(m);
     if (m.type !== 'data') return;
     const fileChanged = !last || last.file !== m.file;
@@ -151,6 +157,8 @@
 
   function matches(p) {
     if (!filter) return true;
+    const r = HP.first('matches', p, filter);
+    if (r !== undefined) return r;
     const f = filter.toLowerCase();
     return (p.text + ' ' + (p.reply || '')).toLowerCase().includes(f);
   }
@@ -185,7 +193,7 @@
     }
     return `${pre}<div class="turn ex" data-i="${p.index}">
         <div class="you-row">
-          <div class="stamp">${p.kind === 'mid-turn' ? '<span class="mid">sent while I was working</span>' : ''}${time(p.ts)}</div>
+          <div class="stamp">${p.kind === 'mid-turn' ? '<span class="mid">sent while I was working</span>' : ''}${HP.first('stamp', p, HP.ctx) || time(p.ts)}</div>
           ${you}
         </div>
         <div class="me-row">
@@ -198,7 +206,9 @@
               <button data-act="copy-prompt" data-i="${p.index}" title="Copy your message">Copy message</button>
               <button data-act="copy-reply" data-i="${p.index}" title="Copy the reply">Copy reply</button>
               <button data-act="jump" data-i="${p.index}" title="Scroll the Claude chat to this message (uses the chat's find box)">Jump to in chat</button>
+              ${HP.collect('actions', p, HP.ctx)}
             </div>
+            ${HP.collect('foot', p, HP.ctx)}
           </div>
         </div>
       </div>`;
@@ -310,6 +320,7 @@
     }
     firstRender = false;
     showNewest();
+    HP.each('afterRender', HP.ctx);
   }
 
   // ---- the pinned "Waiting on you" bar: open records of the decision file ----
@@ -353,7 +364,10 @@
     stick = atBottom(); showNewest();
   }
 
+  document.addEventListener('keydown', e => { HP.any('onKey', e, HP.ctx); });
+
   document.addEventListener('click', e => {
+    if (HP.any('onClick', e, HP.ctx)) return;
     const b = e.target.closest('button[data-act], [data-act]');
     if (b && b.dataset.act) {
       const act = b.dataset.act;

@@ -32,7 +32,7 @@ ok('answered question is not pinned', r.open.length === 0);
 
 // Red control: drop text segments -> the order arm must fail.
 const mut = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'seg-')), 'rail.js');
-const src = fs.readFileSync(SRC, 'utf8');
+const src = fs.readFileSync(SRC, 'utf8').replace("require('./details')", 'require(' + JSON.stringify(path.join(__dirname, '..', 'lib', 'details.js')) + ')');
 const target = "if (t) cur.segments.push({ type: 'text', text: t, line: lineNo, ts: rec.timestamp || null });";
 ok('mutant target present (mutant can load and differ)', src.includes(target));
 fs.writeFileSync(mut, src.replace(target, ''));

@@ -24,7 +24,16 @@ function railPage(opts) {
   html = html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '');
   html = html.replace(/<link rel="stylesheet"[^>]*>/, () => '<style>' + read(path.join(root, 'tests/fixtures/theme.css')) + '\n' + read(opts.css || path.join(root, 'media/rail.css')) + '</style>');
   const stub = '<script>window.__posted=[];window.acquireVsCodeApi=()=>({getState:()=>({}),setState(){},postMessage(m){window.__posted.push(m)}});</script>';
-  html = html.replace(/<script nonce="[^"]*" src="[^"]*"><\/script>/, () => stub + '<script>' + read(opts.js || path.join(root, 'media/rail.js')) + '</script>' + '<script>' + (opts.after || '') + '</script>');
+  // Every <script src> is inlined from media/ (opts.js replaces rail.js; opts.skip names modules to leave out; opts.mods replaces a module's file).
+  let first = true;
+  html = html.replace(/<script nonce="[^"]*" src="([^"]*)"><\/script>/g, (all, src) => {
+    const name = decodeURIComponent(src).split('/').pop();
+    if ((opts.skip || []).includes(name)) return '';
+    const file = name === 'rail.js' ? (opts.js || path.join(root, 'media/rail.js')) : ((opts.mods || {})[name] || path.join(root, 'media', name));
+    const pre = first ? stub : ''; first = false;
+    const post = name === 'rail.js' ? '<script>' + (opts.after || '') + '</script>' : '';
+    return pre + '<script>' + read(file) + '</script>' + post;
+  });
   return html.replace('</body>', '<pre id="out"></pre></body>');
 }
 

@@ -1,8 +1,8 @@
 {
   "name": "house-panel",
   "displayName": "House Panel: Prompt Rail for Claude Code (unofficial)",
-  "description": "Unofficial prompt rail for Claude Code sessions in VS Code: your prompts, the first line of each reply and open questions pinned on top; optional Open decisions view and Waiting on you bar from a JSON Lines file. Not affiliated with Anthropic.",
-  "version": "0.2.0",
+  "description": "Unofficial prompt rail for Claude Code sessions in VS Code: your prompts, the first line of each reply and open questions pinned on top; keyboard commands, search, per-prompt details, a list of chats waiting on you, and an optional Open decisions view from a JSON Lines file. Not affiliated with Anthropic.",
+  "version": "0.3.0",
   "publisher": "thapliyalatul19",
   "author": "Atul Thapliyal",
   "license": "Apache-2.0",
@@ -31,7 +31,7 @@
   ],
   "main": "./extension.js",
   "scripts": {
-    "test": "node tests/test-rail.js && node tests/test-segments.js && node tests/test-title.js && node tests/test-question-full.js && node tests/test-decisionfile.js && node tests/test-rail-scroll.js && node tests/test-decisions-view.js && node scripts/check-credit.js"
+    "test": "node tests/test-rail.js && node tests/test-segments.js && node tests/test-title.js && node tests/test-question-full.js && node tests/test-decisionfile.js && node tests/test-rail-scroll.js && node tests/test-decisions-view.js && node tests/test-nav.js && node tests/test-details.js && node tests/test-panel-ui.js && node scripts/check-credit.js"
   },
   "activationEvents": [
     "onStartupFinished"
@@ -69,6 +69,26 @@
       {
         "command": "housePanel.pickSession",
         "title": "Prompt rail: Pick session"
+      },
+      {
+        "command": "housePanel.nextPrompt",
+        "title": "Prompt rail: Next prompt"
+      },
+      {
+        "command": "housePanel.previousPrompt",
+        "title": "Prompt rail: Previous prompt"
+      },
+      {
+        "command": "housePanel.firstPrompt",
+        "title": "Prompt rail: First prompt"
+      },
+      {
+        "command": "housePanel.lastPrompt",
+        "title": "Prompt rail: Last prompt"
+      },
+      {
+        "command": "housePanel.goToPrompt",
+        "title": "Prompt rail: Go to prompt number…"
       }
     ],
     "configuration": {
@@ -90,6 +110,33 @@
           "description": "Path of a decision file (JSON Lines, see docs/decision-file-format.md). Empty = the Open decisions view is hidden and the Waiting on you bar is not drawn. Answering a question appends one line to this file."
         }
       }
-    }
+    },
+    "keybindings": [
+      {
+        "command": "housePanel.nextPrompt",
+        "key": "alt+shift+down",
+        "when": "activeWebviewPanelId == 'claudeVSCodePanel' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || focusedView == 'housePanel.promptRail'"
+      },
+      {
+        "command": "housePanel.previousPrompt",
+        "key": "alt+shift+up",
+        "when": "activeWebviewPanelId == 'claudeVSCodePanel' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || focusedView == 'housePanel.promptRail'"
+      },
+      {
+        "command": "housePanel.firstPrompt",
+        "key": "alt+shift+home",
+        "when": "activeWebviewPanelId == 'claudeVSCodePanel' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || focusedView == 'housePanel.promptRail'"
+      },
+      {
+        "command": "housePanel.lastPrompt",
+        "key": "alt+shift+end",
+        "when": "activeWebviewPanelId == 'claudeVSCodePanel' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || focusedView == 'housePanel.promptRail'"
+      },
+      {
+        "command": "housePanel.goToPrompt",
+        "key": "alt+shift+g",
+        "when": "activeWebviewPanelId == 'claudeVSCodePanel' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || focusedView == 'housePanel.promptRail'"
+      }
+    ]
   }
 }

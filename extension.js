@@ -8,6 +8,8 @@ const path = require('path');
 const rail = require('./lib/rail');
 const actions = require('./lib/actions');
 const decisionfile = require('./lib/decisionfile');
+const details = require('./lib/details');
+const navhost = require('./lib/nav-host');
 
 function projectsRoot() {
   const c = vscode.workspace.getConfiguration('housePanel').get('projectsDir');
@@ -38,6 +40,13 @@ class RailProvider {
     this.watcher = null;
     this.watchedFile = null;
     this.timer = null;
+    this.nav = new navhost.NavController({
+      vscode,
+      jump: text => actions.jump(vscode, text, l => this.log(l)),
+      getData: () => (this.lastMsg && this.lastMsg.data ? { file: this.lastMsg.file, prompts: this.lastMsg.data.prompts } : null),
+      postSelect: (index, file) => { if (this.view) this.view.webview.postMessage({ type: 'select', index, file }); },
+      log: l => this.log(l),
+    });
   }
 
   resolveWebviewView(view) {
@@ -171,11 +180,28 @@ class RailProvider {
     if (!this.view || !this.lastMsg) return;
     const f = decisionFile();
     const bar = f ? decisionfile.buildBar(decisionfile.readFile(f).records, Date.now()) : null;
-    const sig = decisionfile.signature(bar) + '|' + (f ? 1 : 0);
+    const sig = decisionfile.signature(bar) + '|' + (f ? 1 : 0) + '|' + this.runningFlag();
     if (!force && sig === this.lastSig) return;
     this.lastSig = sig;
     this.lastMsg = { ...this.lastMsg, ledger: bar };
-    this.view.webview.postMessage(this.lastMsg);
+    this.view.webview.postMessage(this.presented());
+  }
+
+  // The message as the webview gets it: details decided now (a turn that stopped being written is no longer "running"),
+  // paths made relative to the workspace folders, and the selected prompt of the navigation commands.
+  presented() {
+    const m = this.lastMsg;
+    if (!m || !m.data || !m.data.prompts) return m;
+    const mtimes = {};
+    for (const f of (m.data.files || [m.file])) { try { mtimes[f] = fs.statSync(f).mtimeMs; } catch { /* gone */ } }
+    const folders = (vscode.workspace.workspaceFolders || []).map(x => x.uri.fsPath);
+    return { ...m, sel: this.nav.selectedFor(m.file), data: { ...m.data, prompts: details.present(m.data.prompts, { folders, now: Date.now(), mtimes }) } };
+  }
+
+  runningFlag() {
+    const p = this.presented();
+    const ps = p && p.data && p.data.prompts;
+    return ps && ps.length && ps[ps.length - 1].details && ps[ps.length - 1].details.end === 'running' ? 1 : 0;
   }
 
   // An answer typed or clicked in the rail's bar takes the same path as the Open decisions view.
@@ -189,6 +215,7 @@ class RailProvider {
   async onMessage(m) {
     if (m.type === 'ready') return this.refresh();
     if (m.type === 'refresh') return this.refresh();
+    if (m.type === 'navSelect') return this.nav.select(m.index, this.lastMsg && this.lastMsg.file);
     // An answer click in the Waiting on you bar has its own message type, so any decision id (even one shaped like 3:1) is accepted.
     if (m.type === 'answerDecision' && m.id != null && m.text != null && String(m.id) !== '') return this.answerDecision(m);
     if (m.type === 'pick') { this.pinned = m.file || null; this.focusFile = null; this.watchedFile = null; return this.refresh(); }
@@ -200,7 +227,8 @@ class RailProvider {
 
   html(webview, root) {
     const media = vscode.Uri.joinPath(root, 'media');
-    const js = webview.asWebviewUri(vscode.Uri.joinPath(media, 'rail.js'));
+    const script = n => webview.asWebviewUri(vscode.Uri.joinPath(media, n));
+    const js = script('rail.js');
     const css = webview.asWebviewUri(vscode.Uri.joinPath(media, 'rail.css'));
     const nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
     return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
@@ -220,6 +248,10 @@ class RailProvider {
 <section id="ledger"></section>
 <section id="pins"></section>
 <main id="rail"></main>
+<script nonce="${nonce}" src="${script('hp-core.js')}"></script>
+<script nonce="${nonce}" src="${script('nav.js')}"></script>
+<script nonce="${nonce}" src="${script('search.js')}"></script>
+<script nonce="${nonce}" src="${script('details.js')}"></script>
 <script nonce="${nonce}" src="${js}"></script>
 </body></html>`;
   }
@@ -294,6 +326,7 @@ function activate(ctx) {
     vscode.window.tabGroups.onDidChangeTabs(() => provider.onActiveTab()),
     vscode.window.tabGroups.onDidChangeTabGroups(() => provider.onActiveTab()),
     vscode.commands.registerCommand('housePanel.refresh', () => provider.refresh()),
+    ...Object.entries(navhost.COMMANDS).map(([cmd, op]) => vscode.commands.registerCommand(cmd, () => provider.nav.run(op))),
     vscode.commands.registerCommand('housePanel.pickSession', async () => {
       const s = rail.listSessions(workspaceDirs(), 40);
       const pick = await vscode.window.showQuickPick(
