@@ -47,7 +47,11 @@ class RailProvider {
     this.nav = new navhost.NavController({
       vscode,
       jump: text => actions.jump(vscode, text, l => this.log(l)),
-      getData: () => (this.lastMsg && this.lastMsg.data ? { file: this.lastMsg.file, prompts: this.lastMsg.data.prompts } : null),
+      // A key can be pressed while the ribbon is closed or was never opened: read the chat now.
+      getData: () => {
+        if (!this.view || !this.view.visible) this.refresh(false, true);
+        return this.lastMsg && this.lastMsg.data ? { file: this.lastMsg.file, prompts: this.lastMsg.data.prompts } : null;
+      },
       postSelect: (index, file) => { if (this.view) this.view.webview.postMessage({ type: 'select', index, file }); },
       log: l => this.log(l),
     });
@@ -57,7 +61,7 @@ class RailProvider {
     this.view = view;
     this.setHtml();
     view.webview.onDidReceiveMessage(m => this.onMessage(m));
-    view.onDidDispose(() => this.stop());
+    view.onDidDispose(() => { this.stop(); this.view = null; });
     view.onDidChangeVisibility(() => { if (view.visible) this.refresh(); });
     // The newest session can change (a new window, a /clear): re-check every 5 s.
     this.timer = setInterval(() => { this.applyDecisions(); if (!this.pinned && view.visible) this.refresh(true); }, 5000);
@@ -138,8 +142,9 @@ class RailProvider {
     } catch { this.watcher = null; }
   }
 
-  refresh(quiet) {
-    if (!this.view) return;
+  // load = read the chat even with no ribbon view (the keyboard commands need it).
+  refresh(quiet, load) {
+    if (!this.view && !load) return;
     const t0 = Date.now();
     const sessions = rail.listSessions(workspaceDirs(), 40);
     const file = this.currentFile(sessions);
@@ -219,6 +224,7 @@ class RailProvider {
   async onMessage(m) {
     if (m.type === 'ready') return this.refresh();
     if (m.type === 'refresh') return this.refresh();
+    if (m.type === 'navKey' && Object.values(navhost.COMMANDS).some(([op]) => op === m.op)) return this.nav.run(m.op);
     if (m.type === 'navSelect') return this.nav.select(m.index, this.lastMsg && this.lastMsg.file);
     // An answer click in the Waiting on you bar has its own message type, so any decision id (even one shaped like 3:1) is accepted.
     if (m.type === 'answerDecision' && m.id != null && m.text != null && String(m.id) !== '') return this.answerDecision(m);
@@ -343,7 +349,6 @@ function activate(ctx) {
     vscode.window.tabGroups.onDidChangeTabs(() => provider.onActiveTab()),
     vscode.window.tabGroups.onDidChangeTabGroups(() => provider.onActiveTab()),
     vscode.commands.registerCommand('chatRibbon.refresh', () => provider.refresh()),
-    ...Object.entries(navhost.COMMANDS).map(([cmd, op]) => vscode.commands.registerCommand(cmd, () => provider.nav.run(op))),
     vscode.commands.registerCommand('chatRibbon.pickSession', async () => {
       const s = rail.listSessions(workspaceDirs(), 40);
       const pick = await vscode.window.showQuickPick(
@@ -353,6 +358,7 @@ function activate(ctx) {
       if (pick) provider.onMessage({ type: 'pick', file: pick.file });
     }),
     { dispose: () => provider.stop() });
+  navhost.register(vscode, provider.nav, ctx.subscriptions);
 }
 
 function deactivate() {}

@@ -12,6 +12,8 @@
   // The "Open decisions" section opens by itself when a new open question appears and collapses by itself when the last one
   // is answered. The reader can still open or close it by hand; the next new question opens it again.
   let sectOpen = false, prevIds = new Set();
+  // The host sends the list every 5 s. An unchanged list is not redrawn, so typing and open sections are left alone.
+  let doneOpen = false, lastKey = null;
   const hhmm = iso => { const t = Date.parse(iso || ''); return Number.isNaN(t) ? '' : new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
   // "Answer saved 09:20", then "Read by <who> 09:21" when the consumer wrote a read line, else "not read yet" once the wait ran out.
   function delivery(d) {
@@ -64,6 +66,15 @@
   }
 
   function render() {
+    // A redraw keeps the cursor in the answer box of the same question.
+    const a = document.activeElement;
+    const typing = a && a.tagName === 'TEXTAREA' ? { id: curId, start: a.selectionStart, end: a.selectionEnd } : null;
+    draw();
+    const ta = typing && typing.id === curId ? root.querySelector('textarea') : null;
+    if (ta && !ta.disabled) { ta.focus(); ta.setSelectionRange(typing.start, typing.end); }
+  }
+
+  function draw() {
     root.textContent = '';
     if (data.error) { root.append(el('div', 'err', 'Could not read the decision file: ' + data.error)); return; }
     const sect = el('details', 'sect');
@@ -89,6 +100,8 @@
     if (late) root.append(el('div', 'lateline', late === 1 ? '1 answer not read yet' : late + ' answers not read yet'));
     if (data.done.length) {
       const det = el('details', 'done');
+      det.open = doneOpen;
+      det.addEventListener('toggle', () => { if (det.isConnected) doneOpen = det.open; });
       det.append(el('summary', null, `Answered or acted on (${data.done.length})`));
       data.done.slice(0, 30).forEach(d => {
         const r = el('div', 'row');
@@ -103,6 +116,9 @@
   window.addEventListener('message', e => {
     const m = e.data; if (!m) return;
     if (m.type === 'data') {
+      const key = JSON.stringify(m);
+      if (key === lastKey) return;
+      lastKey = key;
       data = { open: m.open || [], done: m.done || [], error: m.error || null, file: m.file || '' };
       const ids = new Set(data.open.map(d => d.id));
       if (data.open.some(d => !prevIds.has(d.id))) sectOpen = true;    // a new question: open the section

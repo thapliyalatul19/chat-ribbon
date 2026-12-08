@@ -13,13 +13,26 @@
     if (scrollIt) t.scrollIntoView({ block: 'center' });
   }
   const mod = {
-    onMessage(m) { if (m.type !== 'select') return false; sel = m.index; apply(true); return true; },
+    onMessage(m, c) {
+      if (m.type !== 'select') return false;
+      sel = m.index; const l = c && c.last(); if (l) l.sel = sel;   // a later redraw must not bring back the old selection
+      apply(true); return true;
+    },
     afterRender(c) { const l = c.last(); if (l && l.sel !== undefined && l.sel !== sel) sel = l.sel; apply(false); },
     onClick(e, c) {
       if (e.target.closest('button, a, input, select, .pill, [data-act]')) return false;
       const t = e.target.closest('#rail .turn');
       if (!t) return false;
-      sel = +t.dataset.i; apply(false); c.post({ type: 'navSelect', index: sel }); return false;
+      sel = +t.dataset.i; const l = c.last(); if (l) l.sel = sel; apply(false); c.post({ type: 'navSelect', index: sel }); return false;
+    },
+    // VS Code does not count the ribbon as the focused view while the cursor is inside this page, so the key bindings of
+    // package.json cannot fire here. The page handles its own keys and stops them, so nothing moves twice.
+    onKey(e, c) {
+      if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return false;
+      const op = e.code === 'KeyG' ? 'goto' : { ArrowDown: 'next', ArrowUp: 'prev', Home: 'first', End: 'last' }[e['key']];
+      if (!op) return false;
+      e.preventDefault(); e.stopPropagation(); c.post({ type: 'navKey', op });
+      return true;
     },
     selected: () => sel,
   };

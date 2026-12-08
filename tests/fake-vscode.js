@@ -1,0 +1,123 @@
+// A stand-in for the VS Code API, wide enough to run the extension's real activate() and to look at what it did.
+// start({ settings, workspace, installed }) loads extension.js fresh, activates it and returns handles for the test.
+'use strict';
+const path = require('path');
+const Module = require('module');
+const pkg = require('../package.json');
+
+const root = path.join(__dirname, '..');
+const fileUrl = p => 'file:///' + String(p).replace(/\\/g, '/');
+const copy = v => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
+
+function fakeView(visible = true) {
+  const v = {
+    visible, badge: undefined, shown: [], posted: [], receive: null, disposers: [], visibility: [],
+    show(preserveFocus) { this.shown.push(preserveFocus); },
+    onDidDispose(cb) { this.disposers.push(cb); },
+    onDidChangeVisibility(cb) { this.visibility.push(cb); },
+    setVisible(on) { this.visible = on; this.visibility.forEach(f => f()); },
+    // the last posted message of a type
+    last(type) { return [...this.posted].reverse().find(m => m.type === type); },
+  };
+  v.webview = {
+    options: null, html: '', cspSource: '',
+    asWebviewUri: u => fileUrl(u.fsPath),
+    onDidReceiveMessage: cb => { v.receive = cb; },
+    postMessage: m => { v.posted.push(copy(m)); return Promise.resolve(true); },
+  };
+  return v;
+}
+
+function start({ settings = {}, workspace, installed = [] } = {}) {
+  const log = { commands: [], status: [], clipboard: [], info: [], external: [], contexts: {}, output: [], inputBox: [], quickPick: [] };
+  const commands = new Map(), providers = new Map(), configListeners = [], tabListeners = [];
+  const answers = { inputBox: undefined, quickPick: undefined, info: undefined };
+  const user = { ...settings };
+  let clip = 'what was on the clipboard';
+  const props = pkg.contributes.configuration.properties;
+  const sub = () => ({ dispose() {} });
+
+  const vscode = {
+    TabInputWebview: class { constructor(viewType) { this.viewType = viewType; } },
+    Uri: {
+      joinPath: (b, ...p) => ({ fsPath: path.join(b.fsPath || b, ...p) }),
+      file: p => ({ fsPath: p }),
+      parse: s => ({ toString: () => s }),
+    },
+    workspace: {
+      workspaceFolders: workspace ? [{ uri: { fsPath: workspace } }] : [],
+      getConfiguration: section => ({
+        get: name => { const k = section + '.' + name; return k in user ? user[k] : (props[k] ? props[k].default : undefined); },
+        inspect: name => { const k = section + '.' + name; return { key: k, defaultValue: props[k] && props[k].default, globalValue: user[k] }; },
+      }),
+      onDidChangeConfiguration: cb => { configListeners.push(cb); return sub(); },
+    },
+    window: {
+      tabGroups: {
+        activeTabGroup: { activeTab: null },
+        onDidChangeTabs: cb => { tabListeners.push(cb); return sub(); },
+        onDidChangeTabGroups: cb => { tabListeners.push(cb); return sub(); },
+      },
+      registerWebviewViewProvider: (id, p) => { providers.set(id, p); return sub(); },
+      createOutputChannel: () => ({ appendLine: l => log.output.push(l), dispose() {} }),
+      setStatusBarMessage: m => { log.status.push(m); return sub(); },
+      showInputBox: async o => { log.inputBox.push(o); return typeof answers.inputBox === 'function' ? answers.inputBox(o) : answers.inputBox; },
+      showQuickPick: async items => { log.quickPick.push(items); return answers.quickPick ? answers.quickPick(items) : undefined; },
+      showInformationMessage: async (m, ...b) => { log.info.push({ message: m, buttons: b }); return answers.info; },
+    },
+    commands: {
+      registerCommand: (id, fn) => { if (commands.has(id)) throw new Error('registered twice: ' + id); commands.set(id, fn); return sub(); },
+      executeCommand: async (id, ...args) => {
+        log.commands.push({ id, args });
+        if (id === 'setContext') log.contexts[args[0]] = args[1];
+        if (commands.has(id)) return commands.get(id)(...args);
+        return undefined;
+      },
+    },
+    env: {
+      clipboard: { readText: async () => clip, writeText: async t => { clip = t; log.clipboard.push(t); } },
+      openExternal: async u => { log.external.push(String(u)); return true; },
+    },
+    extensions: { getExtension: id => (installed.includes(id) ? { id } : undefined) },
+  };
+
+  const orig = Module._load;
+  Module._load = function (req, ...a) { return req === 'vscode' ? vscode : orig.call(this, req, ...a); };
+  let ext;
+  try {
+    for (const k of Object.keys(require.cache)) if (k === path.join(root, 'extension.js')) delete require.cache[k];
+    ext = require('../extension.js');
+  } finally { Module._load = orig; }
+
+  const ctx = { extensionUri: { fsPath: root }, subscriptions: [] };
+  ext.activate(ctx);
+
+  const views = [];
+  return {
+    vscode, log, answers, commands, providers, ctx,
+    clipboardNow: () => clip,
+    // Open a view the way VS Code does the first time it is shown. ready=true also sends what the page sends first.
+    open(id, { visible = true, ready = true } = {}) {
+      const view = fakeView(visible);
+      views.push(view);
+      providers.get(id).resolveWebviewView(view);
+      if (ready) view.receive({ type: 'ready' });
+      return view;
+    },
+    run: (id, ...a) => { if (!commands.has(id)) throw new Error('command not registered: ' + id); return commands.get(id)(...a); },
+    set(key, value) {
+      user[key] = value;
+      configListeners.forEach(f => f({ affectsConfiguration: k => k === key }));
+    },
+    focusTab(label, viewType = 'mainThreadWebview-claudeVSCodePanel') {
+      vscode.window.tabGroups.activeTabGroup.activeTab = { label, input: new vscode.TabInputWebview(viewType) };
+      tabListeners.forEach(f => f());
+    },
+    dispose() {
+      views.forEach(v => v.disposers.forEach(f => f()));
+      ctx.subscriptions.forEach(s => s && s.dispose && s.dispose());
+    },
+  };
+}
+
+module.exports = { start, fakeView, root, fileUrl };

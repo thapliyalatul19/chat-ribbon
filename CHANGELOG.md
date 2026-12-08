@@ -8,7 +8,7 @@
 - **Details:** each prompt can expand to show how long the turn took, how it ended, the tools used and the files edited or written (relative to the workspace folder). Collapsed at first; click or Right arrow opens it.
 - **Chats waiting on you:** a new view listing every Claude Code chat on the machine whose last turn ended in a question and has no later message, from Claude Code's own transcript files only (tail reads, cached, at most one scan per 10 s). Click opens the chat through Claude Code's own address, or copies the resume command. Optional notification (`chatRibbon.waitingAlert`, off by default).
 - **Answer delivered:** the optional decision file gets a `read` line (written by whoever consumes the answer); the Open decisions view shows "Answer saved", then "Read by ... HH:MM", or "not read yet" after `chatRibbon.answerReadTimeoutMinutes`. The Open decisions section now opens by itself on a new open question and collapses when the last one is answered.
-- Tests: 339 checks, each feature with a red arm; page checks at 390 and 1280 px; a no-network test of the source and of every page's content policy. New optional settings are listed in the README.
+- Tests: 399 checks, each feature with a red arm, including tests that start the extension and fire every command and view; page checks at 390 and 1280 px; a no-network test of the source and of every page's content policy. New optional settings are listed in the README.
 
 ## 0.2.0
 
