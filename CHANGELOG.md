@@ -9,7 +9,7 @@
 - **Chats waiting on you:** a new view listing every Claude Code chat on the machine whose last turn ended in a question and has no later message, from Claude Code's own transcript files only (tail reads, cached, at most one scan per 10 s). Click opens a chat of the open folder through Claude Code's own address; for any other it copies the resume command. Optional notification (`chatRibbon.waitingAlert`, off by default).
 - **Answer delivered:** the optional decision file gets a `read` line (written by whoever consumes the answer); the Open decisions view shows "Answer saved", then "Read by ... HH:MM", or "not read yet" after `chatRibbon.answerReadTimeoutMinutes`. The Open decisions section now opens by itself on a new open question and collapses when the last one is answered.
 - The selected prompt and the current search hit sit just below the header and the "Waiting on you" bar; in a view too short for the bar, the bar scrolls with the page.
-- Tests: 479 checks, each feature with a red arm, including tests that start the extension and fire every command and view; page checks at 390 and 1280 px; a no-network test of the source and of every page's content policy. New optional settings are listed in the README.
+- Tests: 495 checks, each feature with a red arm, including tests that start the extension and fire every command and view; page checks at 390 and 1280 px; a no-network test of the source and of every page's content policy. New optional settings are listed in the README.
 
 ## 0.2.0
 
