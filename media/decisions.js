@@ -133,5 +133,7 @@
       render();
     }
   });
+  // VS Code forwards keys from this page to its key bindings. Alt+Shift keys typed in the answer box stay in the box.
+  document.addEventListener('keydown', e => { if (e.altKey && e.shiftKey && e.target && e.target.tagName === 'TEXTAREA') e.stopPropagation(); });
   vscode.postMessage({ type: 'ready' });
 })();

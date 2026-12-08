@@ -148,7 +148,7 @@ function rig(settings, hasExt) {
   const hsrc = fs.readFileSync(path.join(__dirname, '..', 'lib', 'waiting-host.js'), 'utf8');
   const t2 = "this.cfg('waitingAlert', false) === true";
   ok('mutant target present (waiting-host.js)', hsrc.includes(t2));
-  fs.copyFileSync(path.join(__dirname, '..', 'lib', 'waiting.js'), path.join(tmp, 'waiting.js')); fs.copyFileSync(path.join(__dirname, '..', 'lib', 'config.js'), path.join(tmp, 'config.js'));
+  for (const n of fs.readdirSync(path.join(__dirname, '..', 'lib'))) fs.copyFileSync(path.join(__dirname, '..', 'lib', n), path.join(tmp, n));   // the copy needs its neighbours
   fs.writeFileSync(path.join(tmp, 'waiting-host.js'), hsrc.replace(t2, 'true'));
   const MV = require(path.join(tmp, 'waiting-host.js')).WaitingView;
   const mlog = { msgs: [] };
@@ -160,6 +160,7 @@ function rig(settings, hasExt) {
   // open
   ({ v, log } = rig({}, true)); v.refresh(true);
   const row = v.rows[0];
+  v.d.vscode.workspace.workspaceFolders = [{ uri: { fsPath: path.basename(path.dirname(row.file)) } }];   // the chat's own folder is open
   await v.open(row.id);
   ok('with Claude Code installed, a click asks it to open that chat (its own vscode:// address with the session id)', log.opened.length === 1 && log.opened[0] === `vscode://anthropic.claude-code/open?session=${row.id}` && log.clip.length === 0, JSON.stringify(log.opened));
   ({ v, log } = rig({}, false)); v.refresh(true);

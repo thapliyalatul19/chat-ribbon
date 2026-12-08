@@ -16,7 +16,7 @@ function setup(opts = {}) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cr-wire-'));
   const workspace = path.join(tmp, 'ws'); fs.mkdirSync(workspace);
   const data = synthetic.build({ root: path.join(tmp, 'projects'), workspace });
-  const h = fake.start({ workspace, installed: opts.installed, settings: { 'chatRibbon.projectsDir': data.root, 'chatRibbon.decisionFile': data.decisionFile, ...(opts.settings || {}) } });
+  const h = fake.start({ workspace, installed: opts.installed, chatTab: opts.chatTab, settings: { 'chatRibbon.projectsDir': data.root, 'chatRibbon.decisionFile': data.decisionFile, ...(opts.settings || {}) } });
   return { h, data, tmp };
 }
 const lines = f => fs.readFileSync(f, 'utf8').split('\n').filter(Boolean);
@@ -152,6 +152,34 @@ async function navCase(s, command, want) {
     await v.receive({ type: 'copy', text: 'copied words' });
     eq(s.h.clipboardNow(), 'copied words', 'clipboard');
   });
+  // A side-bar chat has no find box: a paste there would land in the message box. Nothing may be pasted.
+  const pasted = h => h.log.commands.some(c => /clipboardPasteAction|showFind|claude-vscode\.focus/.test(c.id));
+  await t('no chat in an editor tab: the five commands move the ribbon, paste nothing, leave the clipboard alone and say why', async s => {
+    const { v } = ribbon(s);
+    await s.h.run('chatRibbon.nextPrompt'); await idle(s.h);
+    eq(v.last('select').index, 31, 'selection');
+    ok(!pasted(s.h), 'pasted into whatever had focus: ' + s.h.log.commands.map(c => c.id).join(' '));
+    eq(s.h.log.clipboard, [], 'clipboard written');
+    ok(s.h.log.status.some(x => /editor tab/.test(x)), 'no message: ' + s.h.log.status.join(' / '));
+  }, { chatTab: false });
+  await t('no chat in an editor tab: the "Jump to in chat" button pastes nothing and says why', async s => {
+    const { v, prompts } = ribbon(s, null);
+    await v.receive({ type: 'jump', i: 40, text: prompts[40].text });
+    ok(!pasted(s.h) && s.h.log.clipboard.length === 0, 'pasted or wrote the clipboard');
+    ok(s.h.log.status.some(x => /editor tab/.test(x)), 'no message');
+  }, { chatTab: false });
+  await t('the chat tab in the second column is focused before its find box opens', async s => {
+    const { v, prompts } = ribbon(s, null);
+    const g = s.h.vscode.window.tabGroups;
+    const chat = { viewColumn: 2, activeTab: g.activeTabGroup.activeTab };
+    g.activeTabGroup.activeTab = { label: 'a.js', input: {} };
+    g.all = [g.activeTabGroup, chat];
+    await v.receive({ type: 'jump', i: 40, text: prompts[40].text });
+    const ids = s.h.log.commands.map(c => c.id);
+    ok(ids.indexOf('workbench.action.focusSecondEditorGroup') >= 0 && ids.indexOf('workbench.action.focusSecondEditorGroup') < ids.indexOf('editor.action.webvieweditor.showFind'), ids.join(' '));
+    // the first search after the box opens does not scroll the chat: a second findNext and one step back
+    eq(ids.filter(x => /webvieweditor\.find/.test(x)).map(x => x.split('.').pop()), ['findNext', 'findNext', 'findPrevious'], 'find steps');
+  });
   await t('every posted turn carries details: tools, files, how it ended', s => {
     const { prompts } = ribbon(s, null);
     const edit = prompts.find(p => p.details && p.details.files.length);
@@ -267,8 +295,18 @@ async function navCase(s, command, want) {
   await t('clicking a waiting chat with Claude Code asks it to open that chat', async ({ h }) => {
     const v = h.open('chatRibbon.waiting');
     const rows = h.providers.get('chatRibbon.waiting').rows;
+    // Claude Code opens only chats of the folder this window has open: make the chat's project folder the open one.
+    h.vscode.workspace.workspaceFolders = [{ uri: { fsPath: path.basename(path.dirname(rows[1].file)) } }];
     await v.receive({ type: 'open', id: rows[1].id });
     eq(h.log.external, ['vscode://anthropic.claude-code/open?session=' + rows[1].id], 'address');
+  }, { installed: ['anthropic.claude-code'] });
+  await t('clicking a waiting chat of another folder does not open an empty chat: the resume command is copied and the folder named', async ({ h }) => {
+    const v = h.open('chatRibbon.waiting');
+    const rows = h.providers.get('chatRibbon.waiting').rows;
+    await v.receive({ type: 'open', id: rows[1].id });
+    eq(h.log.external, [], 'asked Claude Code to open a chat it cannot open here');
+    ok(h.clipboardNow().includes('claude --resume ' + rows[1].id), 'clipboard: ' + h.clipboardNow());
+    ok(v.last('note') && /another folder/.test(v.last('note').text) && v.last('note').text.includes(rows[1].project), 'note: ' + (v.last('note') || {}).text);
   }, { installed: ['anthropic.claude-code'] });
   await t('with the alert on, a chat that starts waiting raises one notification', ({ h, data }) => {
     h.open('chatRibbon.waiting');

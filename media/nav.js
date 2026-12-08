@@ -10,7 +10,7 @@
     const t = rail.querySelector(`.turn[data-i="${sel}"]`);
     if (!t) return;
     t.classList.add('sel');
-    if (scrollIt) t.scrollIntoView({ block: 'center' });
+    if (scrollIt) root.HP.scrollBelow(t);
   }
   const mod = {
     onMessage(m, c) {
@@ -31,6 +31,8 @@
       if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return false;
       const op = e.code === 'KeyG' ? 'goto' : { ArrowDown: 'next', ArrowUp: 'prev', Home: 'first', End: 'last' }[e['key']];
       if (!op) return false;
+      // In the Search box or the session list these keys keep their own meaning, and are not passed on to VS Code either.
+      if (e.target && e.target.closest && e.target.closest('input, textarea, select')) { e.stopPropagation(); return true; }
       e.preventDefault(); e.stopPropagation(); c.post({ type: 'navKey', op });
       return true;
     },

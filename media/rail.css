@@ -141,6 +141,7 @@ span.pill { cursor: default; }
 /* ---- the pinned "Waiting on you" bar (open records of the decision file) ---- */
 #ledger.has { position: sticky; top: var(--hdr, 92px); z-index: 2; margin: 8px 0 4px; padding: 6px 10px 8px; border-radius: 14px;
   background: color-mix(in srgb, var(--warn) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+#ledger.has.loose { position: static; }   /* too tall for this view: it scrolls with the page instead of covering it */
 .lhead { display: flex; align-items: center; gap: 7px; font-weight: 600; color: var(--warn); }
 .lrow { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
 .lline { display: flex; align-items: baseline; gap: 8px; min-width: 0; }

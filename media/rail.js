@@ -5,7 +5,7 @@
 (function () {
   const vscode = acquireVsCodeApi();
   const $ = id => document.getElementById(id);
-  const HP = window.HP || { collect: () => '', first: () => undefined, any: () => false, each: () => {}, ctx: {} };   // optional modules (media/hp-core.js)
+  const HP = window.HP || { collect: () => '', first: () => undefined, any: () => false, each: () => {}, ctx: {}, fit: () => 0, scrollBelow: el => el.scrollIntoView() };   // optional modules (media/hp-core.js)
   const saved = vscode.getState() || {};
   let last = null;
   let filter = saved.filter || '';
@@ -82,7 +82,7 @@
   const toBottom = () => window.scrollTo(0, document.documentElement.scrollHeight);
   const showNewest = () => { const b = $('newest'); if (b.hidden !== stick) b.hidden = stick; setText(b, newCount ? `↓ ${newCount} new` : '↓ Newest'); };
   window.addEventListener('scroll', () => { stick = atBottom(); if (stick) newCount = 0; showNewest(); }, { passive: true });
-  window.addEventListener('resize', () => setHdr());
+  window.addEventListener('resize', () => { setHdr(); HP.fit(); });
   $('newest').onclick = () => { stick = true; newCount = 0; toBottom(); showNewest(); };
   const setHdr = () => {
     const h = document.querySelector('header'), root = document.documentElement.style;
@@ -344,7 +344,8 @@
         (rows.length > cap ? `<button class="lmore" data-act="lmore">${ledgerAll ? 'Show fewer' : `Show ${rows.length - cap} more`}</button>` : '');
     }
     if (h !== ledgerHtml) { ledgerHtml = h; el.innerHTML = h; }
-    setClass(el, rows.length ? 'has' : '');
+    setClass(el, rows.length ? (el.classList.contains('loose') ? 'has loose' : 'has') : '');
+    HP.fit();
   }
 
   function onResult(r) {
@@ -359,7 +360,7 @@
     if (!n) { const ks = [...nodes.keys()]; n = ks.length ? nodes.get(ks[ks.length - 1]) : null; }
     if (!n) return;
     stick = false;
-    n.el.scrollIntoView({ block: 'center' });
+    HP.scrollBelow(n.el);
     const t = n.el.querySelector('.turn'); if (t) { t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 1500); }
     stick = atBottom(); showNewest();
   }
@@ -408,7 +409,7 @@
     if (pin) {
       const i = +pin.dataset.i; pinsOpen = false; if (last) render();
       const row = document.querySelector(`#rail .turn[data-i="${i}"]`);
-      if (row) { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); row.classList.add('flash'); }
+      if (row) { HP.scrollBelow(row); row.classList.add('flash'); }
     }
   });
 

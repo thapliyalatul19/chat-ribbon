@@ -94,6 +94,10 @@ const $$ = s => [...document.querySelectorAll(s)];
     }
     o.navKeys = window.__posted.filter(m => m.type === 'navKey').map(m => m.op);
     o.leaked = leaked;
+    window.__posted.length = 0; leaked = 0;
+    const inBox = new KeyboardEvent('keydown', { altKey: true, shiftKey: true, code: 'Home', ['key']: 'Home', bubbles: true, cancelable: true });
+    document.getElementById('filter').dispatchEvent(inBox);
+    o.box = { moved: window.__posted.length, leaked, defaultKept: !inBox.defaultPrevented };
     return o;
   }`), 900, 700);
   if (r.error) console.log(r.error);
@@ -107,6 +111,8 @@ const $$ = s => [...document.querySelectorAll(s)];
   t('ribbon page: the Waiting on you bar draws and its button posts the answer', JSON.stringify(r.bar) === '["walk-1","walk-2","walk-3"]' && (r.posted || []).includes('answerDecision') && r.posted.includes('navSelect'), { bar: r.bar, posted: r.posted });
 
   t('ribbon page: Alt+Shift keys pressed inside the ribbon ask for the move, and are not passed on a second time', JSON.stringify(r.navKeys) === '["next","prev","first","last","goto"]' && r.leaked === 0, { navKeys: r.navKeys, leaked: r.leaked });
+
+  t('ribbon page: Alt+Shift+Home in the Search box stays in the box (no move, not passed on, the box keeps its own meaning)', r.box && r.box.moved === 0 && r.box.leaked === 0 && r.box.defaultKept, r.box);
 
   // ---- the decisions view: the real host answers each click ----
   const dec = h.open('chatRibbon.decisions');
@@ -126,6 +132,9 @@ const $$ = s => [...document.querySelectorAll(s)];
     const ta = document.querySelector('textarea'); ta.focus(); ta.value = 'half typed'; ta.dispatchEvent(new Event('input'));
     const done = document.querySelector('details.done'); done.open = true; await wait(50);
     send(first); await wait(50);                      // the 5 s refresh with nothing new
+    let out = 0; window.addEventListener('keydown', e => { if (e.altKey && e.shiftKey) out++; });   // VS Code forwards keys from here
+    document.querySelector('textarea').dispatchEvent(new KeyboardEvent('keydown', { altKey: true, shiftKey: true, code: 'ArrowDown', ['key']: 'ArrowDown', bubbles: true, cancelable: true }));
+    o.boxLeaked = out;
     o.focusKept = !!document.activeElement && document.activeElement.tagName === 'TEXTAREA';
     o.draft = document.querySelector('textarea').value;
     o.doneStaysOpen = document.querySelector('details.done').open;
@@ -138,6 +147,7 @@ const $$ = s => [...document.querySelectorAll(s)];
   }`), 600, 700);
   if (d.error) console.log(d.error);
   t('decisions page: opens itself with 3 questions; an option button posts the answer', d.openAtStart === true && /\(3\)/.test(d.count) && d.posted.length === 1 && d.posted[0].id === 'walk-1', { open: d.openAtStart, count: d.count, posted: d.posted });
+  t('decisions page: Alt+Shift keys typed in the answer box are not passed on to the ribbon keys', d.boxLeaked === 0, d.boxLeaked);
   t('decisions page: a refresh with nothing new keeps the cursor in the answer box', d.focusKept === true && d.draft === 'half typed', { focus: d.focusKept, draft: d.draft });
   t('decisions page: "Answered or acted on" stays open over a refresh', d.doneStaysOpen === true, d.doneStaysOpen);
   t('decisions page: the section folds after the last answer', d.openAtEnd === false && /\(0\)/.test(d.countEnd), { open: d.openAtEnd, count: d.countEnd });

@@ -1,0 +1,138 @@
+{
+ "measured": "VS Code 1.149 with Claude Code 2.1.339, 2026-12-08 (walk-kit/measure-keys.js): the conditions that were true at each focus spot",
+ "spots": [
+  {
+   "spot": "chat-sidebar-input",
+   "keysShouldFire": true,
+   "true": [
+    "claude-vscode.sideBarActive",
+    "view.chatRibbon.promptRail.visible",
+    "!focusedView",
+    "view.claudeVSCodeSidebarSecondary.visible",
+    "activeAuxiliary == 'workbench.view.extension.claude-sidebar-secondary'",
+    "activeViewlet == 'workbench.view.extension.chatRibbon'"
+   ]
+  },
+  {
+   "spot": "ribbon-page",
+   "keysShouldFire": true,
+   "true": [
+    "claude-vscode.sideBarActive",
+    "view.chatRibbon.promptRail.visible",
+    "!focusedView",
+    "view.claudeVSCodeSidebarSecondary.visible",
+    "activeAuxiliary == 'workbench.view.extension.claude-sidebar-secondary'",
+    "activeViewlet == 'workbench.view.extension.chatRibbon'"
+   ]
+  },
+  {
+   "spot": "explorer-list",
+   "keysShouldFire": false,
+   "true": [
+    "sideBarFocus",
+    "claude-vscode.sideBarActive",
+    "!focusedView",
+    "view.claudeVSCodeSidebarSecondary.visible",
+    "activeAuxiliary == 'workbench.view.extension.claude-sidebar-secondary'"
+   ]
+  },
+  {
+   "spot": "search-box",
+   "keysShouldFire": false,
+   "true": [
+    "inputFocus",
+    "sideBarFocus",
+    "claude-vscode.sideBarActive",
+    "view.claudeVSCodeSidebarSecondary.visible",
+    "activeAuxiliary == 'workbench.view.extension.claude-sidebar-secondary'"
+   ]
+  },
+  {
+   "spot": "text-editor-chat-in-sidebar",
+   "keysShouldFire": false,
+   "true": [
+    "editorFocus",
+    "editorTextFocus",
+    "inputFocus",
+    "textInputFocus",
+    "editorAreaFocus",
+    "claude-vscode.sideBarActive",
+    "view.chatRibbon.promptRail.visible",
+    "!focusedView",
+    "view.claudeVSCodeSidebarSecondary.visible",
+    "activeAuxiliary == 'workbench.view.extension.claude-sidebar-secondary'",
+    "activeViewlet == 'workbench.view.extension.chatRibbon'"
+   ]
+  },
+  {
+   "spot": "chat-editor-tab-input",
+   "keysShouldFire": true,
+   "true": [
+    "editorAreaFocus",
+    "claude-vscode.sideBarActive",
+    "view.chatRibbon.promptRail.visible",
+    "activeWebviewPanelId == 'claudeVSCodePanel'",
+    "!focusedView",
+    "view.claudeVSCodeSidebarSecondary.visible",
+    "activeAuxiliary == 'workbench.view.extension.claude-sidebar-secondary'",
+    "activeViewlet == 'workbench.view.extension.chatRibbon'"
+   ]
+  },
+  {
+   "spot": "terminal-with-chat-tab",
+   "keysShouldFire": false,
+   "true": [
+    "inputFocus",
+    "terminalFocus",
+    "panelFocus",
+    "claude-vscode.sideBarActive",
+    "view.chatRibbon.promptRail.visible",
+    "activeWebviewPanelId == 'claudeVSCodePanel'",
+    "view.claudeVSCodeSidebarSecondary.visible",
+    "activeAuxiliary == 'workbench.view.extension.claude-sidebar-secondary'",
+    "activeViewlet == 'workbench.view.extension.chatRibbon'"
+   ]
+  },
+  {
+   "spot": "explorer-with-chat-tab",
+   "keysShouldFire": false,
+   "true": [
+    "sideBarFocus",
+    "claude-vscode.sideBarActive",
+    "activeWebviewPanelId == 'claudeVSCodePanel'",
+    "!focusedView",
+    "view.claudeVSCodeSidebarSecondary.visible",
+    "activeAuxiliary == 'workbench.view.extension.claude-sidebar-secondary'"
+   ]
+  },
+  {
+   "spot": "search-with-chat-tab",
+   "keysShouldFire": false,
+   "true": [
+    "inputFocus",
+    "sideBarFocus",
+    "claude-vscode.sideBarActive",
+    "activeWebviewPanelId == 'claudeVSCodePanel'",
+    "view.claudeVSCodeSidebarSecondary.visible",
+    "activeAuxiliary == 'workbench.view.extension.claude-sidebar-secondary'"
+   ]
+  },
+  {
+   "spot": "text-editor-after-chat-tab",
+   "keysShouldFire": false,
+   "true": [
+    "editorFocus",
+    "editorTextFocus",
+    "inputFocus",
+    "textInputFocus",
+    "editorAreaFocus",
+    "claude-vscode.sideBarActive",
+    "view.chatRibbon.promptRail.visible",
+    "!focusedView",
+    "view.claudeVSCodeSidebarSecondary.visible",
+    "activeAuxiliary == 'workbench.view.extension.claude-sidebar-secondary'",
+    "activeViewlet == 'workbench.view.extension.chatRibbon'"
+   ]
+  }
+ ]
+}

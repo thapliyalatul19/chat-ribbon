@@ -30,7 +30,7 @@
   ],
   "main": "./extension.js",
   "scripts": {
-    "test": "node tests/test-rail.js && node tests/test-segments.js && node tests/test-title.js && node tests/test-question-full.js && node tests/test-decisionfile.js && node tests/test-rail-scroll.js && node tests/test-decisions-view.js && node tests/test-nav.js && node tests/test-details.js && node tests/test-panel-ui.js && node tests/test-waiting.js && node tests/test-waiting-view.js && node tests/test-delivery.js && node tests/test-config.js && node tests/test-wiring-host.js && node tests/test-wiring-page.js && node tests/test-no-network.js && node scripts/check-credit.js"
+    "test": "node tests/test-rail.js && node tests/test-segments.js && node tests/test-title.js && node tests/test-question-full.js && node tests/test-decisionfile.js && node tests/test-rail-scroll.js && node tests/test-decisions-view.js && node tests/test-nav.js && node tests/test-details.js && node tests/test-panel-ui.js && node tests/test-waiting.js && node tests/test-waiting-view.js && node tests/test-delivery.js && node tests/test-config.js && node tests/test-wiring-host.js && node tests/test-wiring-page.js && node tests/test-keybindings.js && node tests/test-pinned-bar.js && node tests/test-no-network.js && node scripts/check-credit.js"
   },
   "activationEvents": [
     "onStartupFinished"
@@ -192,27 +192,27 @@
       {
         "command": "chatRibbon.nextPrompt",
         "key": "alt+shift+down",
-        "when": "activeWebviewPanelId == 'claudeVSCodePanel' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || focusedView == 'chatRibbon.promptRail'"
+        "when": "focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible))))"
       },
       {
         "command": "chatRibbon.previousPrompt",
         "key": "alt+shift+up",
-        "when": "activeWebviewPanelId == 'claudeVSCodePanel' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || focusedView == 'chatRibbon.promptRail'"
+        "when": "focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible))))"
       },
       {
         "command": "chatRibbon.firstPrompt",
         "key": "alt+shift+home",
-        "when": "activeWebviewPanelId == 'claudeVSCodePanel' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || focusedView == 'chatRibbon.promptRail'"
+        "when": "focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible))))"
       },
       {
         "command": "chatRibbon.lastPrompt",
         "key": "alt+shift+end",
-        "when": "activeWebviewPanelId == 'claudeVSCodePanel' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || focusedView == 'chatRibbon.promptRail'"
+        "when": "focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible))))"
       },
       {
         "command": "chatRibbon.goToPrompt",
         "key": "alt+shift+g",
-        "when": "activeWebviewPanelId == 'claudeVSCodePanel' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || focusedView == 'chatRibbon.promptRail'"
+        "when": "focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible))))"
       }
     ]
   },

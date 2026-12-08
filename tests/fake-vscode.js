@@ -28,7 +28,8 @@ function fakeView(visible = true) {
   return v;
 }
 
-function start({ settings = {}, workspace, installed = [] } = {}) {
+// chatTab: false = the Claude Code chat is not in an editor tab (it is in a side bar, or closed).
+function start({ settings = {}, workspace, installed = [], chatTab = true } = {}) {
   const log = { commands: [], status: [], clipboard: [], info: [], external: [], contexts: {}, output: [], inputBox: [], quickPick: [] };
   const commands = new Map(), providers = new Map(), configListeners = [], tabListeners = [];
   const answers = { inputBox: undefined, quickPick: undefined, info: undefined };
@@ -54,7 +55,8 @@ function start({ settings = {}, workspace, installed = [] } = {}) {
     },
     window: {
       tabGroups: {
-        activeTabGroup: { activeTab: null },
+        activeTabGroup: { activeTab: null, viewColumn: 1 },
+        all: [],
         onDidChangeTabs: cb => { tabListeners.push(cb); return sub(); },
         onDidChangeTabGroups: cb => { tabListeners.push(cb); return sub(); },
       },
@@ -88,6 +90,10 @@ function start({ settings = {}, workspace, installed = [] } = {}) {
     for (const k of Object.keys(require.cache)) if (k === path.join(root, 'extension.js')) delete require.cache[k];
     ext = require('../extension.js');
   } finally { Module._load = orig; }
+
+  const groups = vscode.window.tabGroups;
+  groups.all = [groups.activeTabGroup];
+  if (chatTab) groups.activeTabGroup.activeTab = { label: '', input: new vscode.TabInputWebview('mainThreadWebview-claudeVSCodePanel') };
 
   const ctx = { extensionUri: { fsPath: root }, subscriptions: [] };
   ext.activate(ctx);

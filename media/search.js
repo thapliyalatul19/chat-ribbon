@@ -73,7 +73,7 @@
       cur = ((i % ts.length) + ts.length) % ts.length;
       const t = ts[cur]; t.classList.add('hitcur');
       counter().textContent = `${cur + 1} of ${ts.length}`;
-      if (scroll) t.scrollIntoView({ block: 'center' });
+      if (scroll) root.HP.scrollBelow(t);
     }
     root.HP.register({
       matches: (p, q) => matches(p, q),
