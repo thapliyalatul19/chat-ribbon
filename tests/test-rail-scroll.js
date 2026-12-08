@@ -95,7 +95,7 @@ const STEPS = `
   res.barButtons = lg.querySelectorAll('button.ans').length;
   res.recStar = lg.querySelector('button.ans.rec') ? lg.querySelector('button.ans.rec').textContent.startsWith('★') : false;
   const first = lg.querySelector('button.ans'); if (first) first.click();
-  res.posted = window.__posted.filter(m => m.type === 'answer');
+  res.posted = window.__posted.filter(m => m.type === 'answerDecision');
   res.header = document.getElementById('meta').textContent;
   document.getElementById('out').textContent = JSON.stringify(res);
   } catch (e) { document.getElementById('out').textContent = JSON.stringify({ scriptError: String(e && e.stack || e) }); }

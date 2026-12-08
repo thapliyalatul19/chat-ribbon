@@ -14,7 +14,7 @@ Click an option on a pinned question and the chat scrolls to that question, wher
 
 ## Screenshots
 
-The screenshots use invented content and were drawn in headless Chrome from the extension's own page (see "Tested" below).
+All screenshots use invented content. `panel.png` is from 0.1.0 (code-server in a browser, so the layout is the older one). `rail-waiting.png` and `decisions.png` are 0.2.0, drawn in headless Chrome from the extension's own pages, not from a running VS Code window (see "Tested" below).
 
 ![Claude Code prompt history with the questions waiting on you pinned above the conversation](images/panel.png)
 
@@ -35,7 +35,7 @@ If you keep questions that need your answer in a file, House Panel can show them
 - **Open decisions** view: one question at a time as a whole card, with option buttons (a star marks the recommended one) and a box for your own answer. Answered and acted-on questions go to a collapsed list.
 - **Waiting on you** bar at the top of the Prompt rail: every open question in the file, with its age.
 - Answering **appends one line** to the same file (`state: answered`). The panel first re-reads the file, so a question that was already answered is not answered twice. It never edits or deletes an existing line.
-- With the setting empty (the default) the view is hidden and the bar is not drawn.
+- With the setting empty (the default) the view is hidden and the bar is not drawn. With a file set, the bar shows the file's open questions instead of the transcript's open questions; questions that Claude asked in the chat are still on the cards in the rail.
 - The panel does not run any program to deliver an answer. Whoever wrote the question reads the file.
 
 Not included: any other views or buttons that need other files or programs; this extension reads only transcripts and, if you set it, the one decision file.

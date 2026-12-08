@@ -53,6 +53,13 @@ const g = path.join(tmp, 'g.jsonl');
 fs.writeFileSync(g, '{"id":"q","question":"No newline at the end?","options":["Yes"]}');
 ok('an answer is appended on its own line when the file has no final newline', D.answer(g, 'q', 'Yes').saved && fs.readFileSync(g, 'utf8').split('\n').filter(Boolean).length === 2 && D.parse(fs.readFileSync(g, 'utf8'))[0].state === 'answered');
 
+// an id shaped like 3:1 is a valid decision id (the rail's bar uses its own message type, so it is not mistaken for a transcript option click)
+const idf = path.join(tmp, 'id.jsonl');
+fs.writeFileSync(idf, '{"id":"3:1","question":"Odd id?","options":["Yes"]}\n');
+ok('a decision id like 3:1 can be answered', D.answer(idf, '3:1', 'Yes').saved);
+const railSrc = fs.readFileSync(path.join(__dirname, '..', 'media', 'rail.js'), 'utf8'), extSrc = fs.readFileSync(path.join(__dirname, '..', 'extension.js'), 'utf8');
+ok('the bar posts its own message type and the host routes it without an id-shape test', /type: 'answerDecision'/.test(railSrc) && /m\.type === 'answerDecision'/.test(extSrc) && !/\\d\+:\\d\+/.test(extSrc));
+
 // ---- RED arm: a copy of the module without the "still open" check answers twice ----
 const srcText = fs.readFileSync(path.join(__dirname, '..', 'lib', 'decisionfile.js'), 'utf8');
 const guard = "if (rec.state !== 'open') return";

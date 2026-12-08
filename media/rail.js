@@ -366,7 +366,7 @@
       }
       if (act === 'ans') {
         sending.add(b.dataset.id); lnotes.set(b.dataset.id, 'Sending…');
-        vscode.postMessage({ type: 'answer', id: b.dataset.id, text: b.dataset.k });
+        vscode.postMessage({ type: 'answerDecision', id: b.dataset.id, text: b.dataset.k });
         renderLedger(last && last.ledger || null);
         return;
       }

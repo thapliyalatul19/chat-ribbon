@@ -189,8 +189,8 @@ class RailProvider {
   async onMessage(m) {
     if (m.type === 'ready') return this.refresh();
     if (m.type === 'refresh') return this.refresh();
-    // Option clicks on a transcript question send a "turn:option" id and go to lib/actions.js below; a decision id is anything else.
-    if (m.type === 'answer' && m.id != null && m.text != null && m.id !== '' && !/^\d+:\d+$/.test(String(m.id))) return this.answerDecision(m);
+    // An answer click in the Waiting on you bar has its own message type, so any decision id (even one shaped like 3:1) is accepted.
+    if (m.type === 'answerDecision' && m.id != null && m.text != null && String(m.id) !== '') return this.answerDecision(m);
     if (m.type === 'pick') { this.pinned = m.file || null; this.focusFile = null; this.watchedFile = null; return this.refresh(); }
     // Everything else (copy, option clicks) lives in lib/actions.js.
     try {
