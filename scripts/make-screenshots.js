@@ -42,7 +42,7 @@ const lines = [
 const parsed = rail.parseLines(lines);
 const prompts = details.present(parsed.prompts, { folders: [WS], now: now.getTime(), mtimes: {} });
 prompts.forEach(p => { p.tid = 'turn-' + p.index; });
-const msg = { type: 'data', sessions: [], file: 'demo.jsonl', pinned: false, sel: 1, data: { files: ['demo.jsonl'], title: 'Speed up checkout', prompts, open: [] }, error: null };
+const msg = { type: 'data', sessions: [], file: 'demo.jsonl', pinned: false, sel: 1, data: { files: ['demo.jsonl'], title: 'Speed up checkout', prompts, open: [] }, match: { kind: 'following', text: 'Following: Speed up checkout' }, error: null };
 const after = `(async function(){ const post = d => { window.dispatchEvent(new MessageEvent('message', { data: d })); return new Promise(r => setTimeout(r, 60)); };
   await post(${JSON.stringify(msg)});
   const f = document.getElementById('filter'); f.value = 'price'; f.dispatchEvent(new Event('input', { bubbles: true }));
@@ -64,7 +64,7 @@ shot(railPage({ after }), path.join(root, 'images', 'rail-search-details.png'), 
   const p2 = rail.parseLines(lines2);
   const prompts2 = details.present(p2.prompts, { folders: [WS], now: now.getTime(), mtimes: {} });
   prompts2.forEach(p => { p.tid = 'turn-' + p.index; });
-  const msg2 = { type: 'data', sessions: [], file: 'demo.jsonl', pinned: false, data: { files: ['demo.jsonl'], title: 'Nightly export check', prompts: prompts2, open: p2.open }, error: null };
+  const msg2 = { type: 'data', sessions: [], file: 'demo.jsonl', pinned: false, data: { files: ['demo.jsonl'], title: 'Nightly export check', prompts: prompts2, open: p2.open }, match: { kind: 'following', text: 'Following: Nightly export check' }, error: null };
   const after2 = `(async function(){ window.dispatchEvent(new MessageEvent('message', { data: ${JSON.stringify(msg2)} })); await new Promise(r => setTimeout(r, 150)); window.scrollTo(0, 0); })();`;
   shot(railPage({ after: after2 }), path.join(root, 'images', 'ribbon.png'), 520, 640);
 }
@@ -73,9 +73,9 @@ shot(railPage({ after }), path.join(root, 'images', 'rail-search-details.png'), 
 const theme = read(path.join(root, 'tests/fixtures/theme.css'));
 const stub = '<script>window.acquireVsCodeApi=()=>({getState:()=>({}),setState(){},postMessage(){}});</script>';
 const rows = [
-  { id: 'a1', project: 'shop-app', question: 'Should I also cache the shipping lookup?', waited: '12 min' },
-  { id: 'a2', project: 'docs-site', question: 'Which of the three layouts do you want for the landing page?', waited: '2 h' },
-  { id: 'a3', project: 'invoice-tool', question: 'The export has 3 warnings. Ship it anyway?', waited: '1 d' },
+  { id: 'a1', kind: 'prose', project: 'shop-app', question: 'Should I also cache the shipping lookup?', waited: '12 min' },
+  { id: 'a2', kind: 'ask', project: 'docs-site', question: 'Which of the three layouts do you want for the landing page?', waited: '2 h' },
+  { id: 'a3', kind: 'prose', project: 'invoice-tool', question: 'The export has 3 warnings. Ship it anyway?', waited: '1 d' },
 ];
 shot(`<!DOCTYPE html><html><head><meta charset="utf-8"><style>${theme}\n${read(path.join(root, 'media/waiting.css'))}</style></head><body><div id="root"></div>${stub}<script>${read(path.join(root, 'media/waiting.js'))}</script><script>window.dispatchEvent(new MessageEvent('message',{data:{type:'data',rows:${JSON.stringify(rows)}}}))</script><pre id="out"></pre></body></html>`,
   path.join(root, 'images', 'chats-waiting.png'), 520, 330);

@@ -54,7 +54,7 @@ for (const w of [390, 1280]) {
   ok(t('the empty state says nothing is waiting'), r.empty === 'No chat is waiting on you.');
 }
 const js = read(path.join(root, 'media/waiting.js')).split(String.fromCharCode(13, 10)).join('\n');
-const target = "b.append(top, el('div', 'q', r.question));";
+const target = "b.append(top, el('div', 'kind', r.kind === 'ask' ? 'Answer requested' : 'Possible question'), el('div', 'q', r.question));";
 ok('mutant target present (the mutant can differ)', js.includes(target));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wv-'));
 fs.writeFileSync(path.join(dir, 'waiting.js'), js.replace(target, "b.append(top); const q = el('div', 'q'); q.innerHTML = r.question; b.append(q);"));

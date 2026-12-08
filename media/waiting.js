@@ -12,7 +12,7 @@
       const b = el('button', 'row'); b.type = 'button'; b.dataset.id = r.id; b.title = r.full || r.question;
       const top = el('div', 'top');
       top.append(el('span', 'proj', r.project), el('span', 'age', 'waited ' + r.waited));
-      b.append(top, el('div', 'q', r.question));
+      b.append(top, el('div', 'kind', r.kind === 'ask' ? 'Answer requested' : 'Possible question'), el('div', 'q', r.question));
       b.onclick = () => vscode.postMessage({ type: 'open', id: r.id });
       root.append(b);
     }

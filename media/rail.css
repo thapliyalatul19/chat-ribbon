@@ -178,3 +178,6 @@ mark.hit { background: color-mix(in srgb, var(--warn) 45%, transparent); color: 
 .detfiles li { display: flex; gap: 6px; min-width: 0; }
 .detfiles .op { flex: none; color: var(--muted); }
 .detfiles .fp { min-width: 0; overflow-wrap: anywhere; color: var(--vscode-foreground); }
+.empty .ehead { font-weight: 600; margin-bottom: 6px; }
+.empty .etext { overflow-wrap: anywhere; margin-bottom: 8px; }
+.empty .enext { margin-top: 4px; }

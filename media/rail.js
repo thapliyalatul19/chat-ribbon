@@ -136,7 +136,7 @@
       : (q.options && q.options.includes(q.answer)) ? ''
       : `<div class="qfoot"><span class="you">You</span> ${esc(String(q.answer || '').slice(0, 12000))}</div>`;
     return `<div class="qcard${open ? ' is-open' : ''}${pinned ? ' pinned' : ''}" data-i="${p.index}">
-      <div class="qhead"><span class="qicon">?</span>${q.source === 'ask' ? 'Question' : 'Asked in reply'}${pinned ? `<span class="qfrom">from message ${p.index + 1}</span>` : ''}</div>
+      <div class="qhead"><span class="qicon">?</span>${q.source === 'ask' ? 'Answer requested' : 'Possible question'}${pinned ? `<span class="qfrom">from message ${p.index + 1}</span>` : ''}</div>
       <div class="qtext">${/* a question is always shown in full */ md(String(q.question || '').slice(0, 12000))}</div>
       ${pills ? `<div class="pills">${pills}</div>` : ''}<div class="anote" data-key="${esc(key)}">${esc(notes.get(key) || '')}</div>${foot}</div>`;
   }
@@ -150,9 +150,10 @@
     const qs = p.questions.filter(q => q.source !== 'ask');
     if (!qs.length) return '';
     const waiting = qs.filter(q => q.answer == null).length;
+    const n = qs.length === 1 ? '1 possible question' : qs.length + ' possible questions';
     return waiting
-      ? `<div class="qtag open"><span class="dot"></span>${qs.length === 1 ? '1 question' : qs.length + ' questions'} waiting on you</div>`
-      : `<div class="qtag">${qs.length === 1 ? '1 question' : qs.length + ' questions'} · answered</div>`;
+      ? `<div class="qtag open"><span class="dot"></span>${n} waiting on you</div>`
+      : `<div class="qtag">${n} · answered</div>`;
   }
 
   function matches(p) {
@@ -271,13 +272,16 @@
     const so = sessionOptions(m);
     if (so !== sessHtml) { sessHtml = so; $('session').innerHTML = so; }
     const qCount = d.prompts.reduce((n, p) => n + p.questions.length, 0);
-    setText($('title'), m.error ? 'Could not read the transcript' : (d.title || (m.file ? 'Untitled session' : 'No sessions')));
+    const how = m.match || null, none = m.empty || null;
+    setText($('title'), m.error ? 'Could not read the transcript' : how ? how.text : none ? none.head : (d.title || (m.file ? 'Untitled session' : 'No sessions')));
+    // When the header does not name the chat (a guess), say which one is on screen.
+    const showing = how && (how.kind === 'ambiguous' || how.kind === 'nomatch') ? `showing ${esc(clip(d.title || 'Untitled session', 60))} · ` : '';
     const files = d.files && d.files.length > 1 ? ` · ${d.files.length} files joined across /clear` : '';
     // Header: with a decision file the count is its open records; without one it is the transcript's questions.
     const mh = m.error ? `<span class="err">${esc(m.error)}</span>`
-      : !m.file ? 'No sessions found for this workspace.'
-      : L ? `${d.prompts.length} messages · <span class="mw${L.waiting.length ? ' on' : ''}">${L.waiting.length} waiting on you</span>${files}`
-      : `${d.prompts.length} messages · ${qCount} questions${files}`;
+      : !m.file ? (none ? '' : 'No sessions found for this workspace.')
+      : L ? `${showing}${d.prompts.length} messages · <span class="mw${L.waiting.length ? ' on' : ''}">${L.waiting.length} waiting on you</span>${files}`
+      : `${showing}${d.prompts.length} messages · ${qCount} question${qCount === 1 ? '' : 's'}${files}`;
     if (mh !== metaHtml) { metaHtml = mh; $('meta').innerHTML = mh; }
     setClass($('live'), m.pinned ? 'live off' : 'live');
     renderLedger(L);
@@ -287,7 +291,7 @@
     const usePins = !L && d.open.length;
     const ph = usePins
       ? `<div class="pinhead" data-act-pins="1"><span class="dot"></span>Waiting on you <span class="count">${d.open.length}</span>` +
-        `<span class="pinpeek">${pinsOpen ? 'hide' : esc(clip(plainQ(newest.question), 70))}</span></div>` +
+        `<span class="pinpeek">${pinsOpen ? 'hide' : (newest.source === 'ask' ? 'Answer requested: ' : 'Possible question: ') + esc(clip(plainQ(newest.question), 70))}</span></div>` +
         (pinsOpen ? `<div class="pinlist">${d.open.map(q => questionCard(q, d.prompts[q.promptIndex], true)).join('')}</div>` : '')
       : '';
     if ($('pins').innerHTML !== ph) $('pins').innerHTML = ph;
@@ -307,7 +311,9 @@
     if (!items.length) {
       for (const [, n] of nodes) n.el.remove();
       nodes.clear();
-      const msg = `<div class="empty">${filter ? 'Nothing matches the filter.' : 'No messages yet.'}</div>`;
+      const msg = none
+        ? `<div class="empty" data-kind="${esc(none.kind)}"><div class="ehead">${esc(none.head)}</div>${none.text ? `<div class="etext">${esc(none.text)}</div>` : ''}${none.next.map(n => `<div class="enext">${esc(n)}</div>`).join('')}</div>`
+        : `<div class="empty">${filter ? 'Nothing matches the filter.' : 'No messages yet.'}</div>`;
       if (!emptyEl || emptyEl.outerHTML !== msg) { if (emptyEl) emptyEl.remove(); const t = document.createElement('div'); t.innerHTML = msg; emptyEl = t.firstChild; $('rail').appendChild(emptyEl); }
     } else {
       const added = patchRail(items, !firstRender);

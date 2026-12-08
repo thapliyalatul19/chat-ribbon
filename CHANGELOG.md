@@ -9,7 +9,12 @@
 - **Chats waiting on you:** a new view listing every Claude Code chat on the machine whose last turn ended in a question and has no later message, from Claude Code's own transcript files only (tail reads, cached, at most one scan per 10 s). Click opens a chat of the open folder through Claude Code's own address; for any other it copies the resume command. Optional notification (`chatRibbon.waitingAlert`, off by default).
 - **Answer delivered:** the optional decision file gets a `read` line (written by whoever consumes the answer); the Open decisions view shows "Answer saved", then "Read by ... HH:MM", or "not read yet" after `chatRibbon.answerReadTimeoutMinutes`. The Open decisions section now opens by itself on a new open question and collapses when the last one is answered.
 - The selected prompt and the current search hit sit just below the header and the "Waiting on you" bar; in a view too short for the bar, the bar scrolls with the page.
-- Tests: 495 checks, each feature with a red arm, including tests that start the extension and fire every command and view; page checks at 390 and 1280 px; a no-network test of the source and of every page's content policy. New optional settings are listed in the README.
+- **The header says how the chat was chosen:** "Following", "Selected", "Saved chat", "Several chats match - pick one" or "No chat matches - pick one". When no chat belongs to the open folder, another folder's chat is no longer followed by itself; pick it from the list.
+- **Empty states** say which case it is (Claude Code not installed, no chats, projects folder unreadable, no chat for the open folder) and what to do next.
+- **Question labels:** "Answer requested" for a menu question, "Possible question" for a reply ending in a question mark.
+- **Waiting on you without a decision file:** the bar shows the questions found in the chat on screen (unchanged behaviour; the setting text and README now say so).
+- **Privacy:** the output log no longer records searched text or tab titles. `chatRibbon.projectsDir` and `chatRibbon.decisionFile` are read from user or machine settings only, never from a folder's settings.
+- Tests: 539 checks, each feature with a red arm, including tests that start the extension and fire every command and view; page checks at 390 and 1280 px; a no-network test of the source and of every page's content policy. New optional settings are listed in the README.
 
 ## 0.2.0
 

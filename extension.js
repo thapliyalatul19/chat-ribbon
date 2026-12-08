@@ -14,6 +14,7 @@ const navhost = require('./lib/nav-host');
 const waitinghost = require('./lib/waiting-host');
 const foreignViews = require('./lib/foreign-views');
 const signal = require('./lib/decision-signal');
+const state = require('./lib/session-state');
 const { Reveal } = require('./lib/decision-reveal');
 
 function projectsRoot() {
@@ -28,14 +29,15 @@ function decisionFile() {
 }
 
 // Project dirs for the open workspace folders (case-insensitive: both C-- and c-- exist).
-function workspaceDirs() {
+// When none matches, every folder is listed (so a chat can be picked) and unmatched = true (so none is followed by itself).
+function projectScan() {
   const root = projectsRoot();
-  let all = [];
-  try { all = fs.readdirSync(root); } catch { return []; }
+  const read = state.readProjects(root);
   const want = (vscode.workspace.workspaceFolders || []).map(f => rail.projectDirName(f.uri.fsPath).toLowerCase());
-  const hit = all.filter(n => want.includes(n.toLowerCase())).map(n => path.join(root, n));
-  return hit.length ? hit : all.map(n => path.join(root, n));
+  const hit = read.names.filter(n => want.includes(n.toLowerCase()));
+  return { root, error: read.error, unmatched: want.length > 0 && !hit.length, dirs: (hit.length ? hit : read.names).map(n => path.join(root, n)) };
 }
+function workspaceDirs() { return projectScan().dirs; }
 
 class RailProvider {
   constructor(ctx) {
@@ -65,7 +67,7 @@ class RailProvider {
     view.onDidDispose(() => { this.stop(); this.view = null; });
     view.onDidChangeVisibility(() => { if (view.visible) this.refresh(); });
     // The newest session can change (a new window, a /clear): re-check every 5 s.
-    this.timer = setInterval(() => { this.applyDecisions(); if (!this.pinned && view.visible) this.refresh(true); }, 5000);
+    this.timer = setInterval(() => { this.applyDecisions(); if (view.visible) this.refresh(true); }, 5000);
     this.watchDecisions();
     this.refresh();
   }
@@ -88,14 +90,23 @@ class RailProvider {
     const tab = vscode.window.tabGroups.activeTabGroup && vscode.window.tabGroups.activeTabGroup.activeTab;
     if (!tab || !(tab.input instanceof vscode.TabInputWebview)) return;
     const label = String(tab.label || '').trim();
-    this.log(`active webview tab: label="${label}" viewType="${tab.input.viewType}"`);
+    const chat = /claudeVSCodePanel/.test(String(tab.input.viewType || ''));
+    // A tab label is a chat title, often made from a prompt: only its length is logged.
+    this.log(`active webview tab: label ${label.length} chars, viewType="${tab.input.viewType}"`);
     if (!label) return;
     const sessions = rail.listSessions(workspaceDirs(), 40);
-    const hit = rail.matchTab(label, sessions, s => [this.titleOf(s)]);
-    if (!hit) { this.log(`  no session titled "${label}" — staying on current`); return; }
-    if (hit.file === this.focusFile) return;
-    this.focusFile = hit.file;
-    this.log(`  -> ${path.basename(hit.file)}`);
+    const hits = state.distinctChats(rail.matchTabAll(label, sessions, s => [this.titleOf(s)]));
+    const was = this.tabMatch + '|' + this.focusFile;
+    if (!hits.length) {
+      if (!chat) return;                      // another extension's page: says nothing about which chat you are in
+      this.log('  no session has this tab title; staying on current');
+      this.tabMatch = 'none';
+    } else {
+      this.tabMatch = hits.length > 1 ? 'many' : 'one';
+      this.focusFile = hits[0].file;
+      this.log(`  -> ${path.basename(hits[0].file)} (${hits.length} match)`);
+    }
+    if (was === this.tabMatch + '|' + this.focusFile) return;
     this.watchedFile = null;
     this.refresh();
   }
@@ -121,16 +132,38 @@ class RailProvider {
     this.out.appendLine(`${new Date().toLocaleTimeString()} ${line}`);
   }
 
-  currentFile(sessions) {
+  currentFile(sessions, unmatched) {
     if (this.pinned && fs.existsSync(this.pinned)) return this.pinned;
     // The chat tab you last focused wins over "newest", until a different tab is focused.
     if (this.focusFile && fs.existsSync(this.focusFile)) return this.focusFile;
-    if (!sessions.length) return null;
+    // No chat of the open folder: another folder's newest chat is never followed by itself.
+    if (!sessions.length || unmatched) return null;
     // Several windows write at once; switch away from the followed session only once it has
     // been idle 2 minutes, so the rail does not flip between live windows.
     const cur = this.autoFile && sessions.find(s => s.file === this.autoFile);
     if (!cur || Date.now() - cur.mtime > 120000) this.autoFile = sessions[0].file;
     return this.autoFile;
+  }
+
+  // How the shown chat was chosen, as the header says it.
+  matchState(file, sessions, title) {
+    const now = Date.now();
+    let mtime = now;
+    try { mtime = fs.statSync(file).mtimeMs; } catch { /* gone */ }
+    const pinned = !!this.pinned;
+    const tab = pinned ? null : (this.tabMatch || null);
+    // Following "the newest" while another chat is being written too is a guess.
+    const live = !pinned && !tab ? sessions.filter(s => now - s.mtime < state.LIVE_MS) : [];
+    const liveRivals = live.length > 1 && state.distinctChats(live).length > 1;
+    return state.headerState({ pinned, tab, liveRivals, mtime, now, title });
+  }
+
+  // Everything that can change the header or the empty state without the shown file changing.
+  look(scan, sessions, file) {
+    const installed = !!(vscode.extensions && vscode.extensions.getExtension('anthropic.claude-code'));
+    const empty = state.emptyState({ file, root: scan.root, error: scan.error, sessions: sessions.length, installed, folderUnmatched: scan.unmatched });
+    const match = file ? this.matchState(file, sessions, this.labelOf(sessions.find(s => s.file === file) || { file, mtime: 0 })) : null;
+    return { empty, match, sig: JSON.stringify([empty, match, !!this.pinned]) };
   }
 
   watch(file) {
@@ -147,14 +180,19 @@ class RailProvider {
   refresh(quiet, load) {
     if (!this.view && !load) return;
     const t0 = Date.now();
-    const sessions = rail.listSessions(workspaceDirs(), 40);
-    const file = this.currentFile(sessions);
-    if (quiet && file === this.watchedFile) return;
+    const scan = projectScan();
+    const sessions = rail.listSessions(scan.dirs, 40);
+    const file = this.currentFile(sessions, scan.unmatched);
+    const look = this.look(scan, sessions, file);
+    const same = !!this.lastMsg && this.lookSig === look.sig;
+    if (quiet && same && (file === this.watchedFile || !file)) return;
     // A transcript that did not change (size + mtime, same options) is not parsed again; the last parse is posted as is.
     let sig = null;
     try { const st = fs.statSync(file); sig = [file, st.size, st.mtimeMs, cfg.getSetting(vscode, 'followClear')].join('|'); } catch { sig = null; }
-    if (sig && sig === this.parsedSig && this.lastMsg && this.lastMsg.file === file && this.lastMsg.pinned === !!this.pinned) { this.applyDecisions(true); return; }
+    if (sig && sig === this.parsedSig && same && this.lastMsg.file === file) { this.applyDecisions(true); return; }
     this.parsedSig = sig;
+    this.lookSig = look.sig;
+    if (!file) { if (this.watcher) this.watcher.close(); this.watcher = null; this.watchedFile = null; }
     let data = { files: [], prompts: [], open: [], title: null };
     let error = null;
     if (file) {
@@ -169,7 +207,7 @@ class RailProvider {
     // The header shows the same label as the session list.
     const curS = file && (sessions.find(s => s.file === file) || { file, id: path.basename(file, '.jsonl') });
     if (curS && !data.title) data.title = this.labelOf(curS);
-    this.lastMsg = { type: 'data', sessions: list, file, pinned: !!this.pinned, data, error, ms: Date.now() - t0 };
+    this.lastMsg = { type: 'data', sessions: list, file, pinned: !!this.pinned, data, match: look.match, empty: look.empty, error, ms: Date.now() - t0 };
     this.applyDecisions(true);
   }
 
@@ -229,11 +267,11 @@ class RailProvider {
     if (m.type === 'navSelect') return this.nav.select(m.index, this.lastMsg && this.lastMsg.file);
     // An answer click in the Waiting on you bar has its own message type, so any decision id (even one shaped like 3:1) is accepted.
     if (m.type === 'answerDecision' && m.id != null && m.text != null && String(m.id) !== '') return this.answerDecision(m);
-    if (m.type === 'pick') { this.pinned = m.file || null; this.focusFile = null; this.watchedFile = null; return this.refresh(); }
+    if (m.type === 'pick') { this.pinned = m.file || null; this.tabMatch = null; this.focusFile = null; this.watchedFile = null; return this.refresh(); }
     // Everything else (copy, option clicks) lives in lib/actions.js.
     try {
       await actions.handle(m, { vscode, log: l => this.log(l), post: x => this.view && this.view.webview.postMessage(x) });
-    } catch (e) { this.log(`action ${m.type} failed: ${e && e.message || e}`); }
+    } catch (e) { this.log(`action ${m.type} failed: ${e && e.name || 'error'}`); }
   }
 
   html(webview, root) {

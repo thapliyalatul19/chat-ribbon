@@ -2,29 +2,47 @@
 
 **Never lose your place. Never miss a question.** Prompts · Responses · Decisions
 
-Your prompts, responses and open decisions - one click away. Local-first · Private by design.
+Your prompts, responses and open decisions - one click away. Local-first · No network requests.
 
 Part of a pair for **Human-Centric Agent Observability**: making AI agents easier to understand, navigate and work with. Chat Ribbon covers interaction navigability and attention awareness. Its sibling, Status Strip for Claude Code, covers resource awareness.
 
-An independent tool. Not made by, endorsed by or affiliated with Anthropic. "Claude" and "Claude Code" name only the product this works with and belong to Anthropic. This extension uses no Anthropic logo or icon. It only reads files that Claude Code already writes on your machine.
+An independent tool. Not made by, endorsed by or affiliated with Anthropic. "Claude" and "Claude Code" name only the product this works with and belong to Anthropic. This extension uses no Anthropic logo or icon. It reads the chat files that Claude Code writes on your machine. The only file it changes is the optional decisions file, by adding a line (see Privacy).
 
 Chat Ribbon adds a side panel beside your Claude Code chat, with a view called **Ribbon**. It shows the chat you are in as a short list:
 
 - every prompt you sent,
 - the first line of Claude's final reply to each one,
-- the questions Claude asked you, pinned on top until you answer them.
+- the questions Claude asked you, pinned on top in the **Waiting on you** bar until you answer them. No setting is needed for this.
 
 New in 0.3.0 (the first release under the name Chat Ribbon, see CHANGELOG): keyboard commands for next and previous prompt, a search box with highlight, the time on every prompt, a collapsed **Details** block on each prompt, a list of every chat waiting on you, and an "answer delivered" line for the optional decision file (all described below).
 
-In 0.2.0: one scroll for the whole rail (no scroll boxes inside replies), long replies shown whole and folded only past about three screens, no redraw when nothing changed, your reading place kept when new turns arrive, and an optional **Open decisions** view with a **Waiting on you** bar (see below).
+In 0.2.0: one scroll for the whole rail (no scroll boxes inside replies), long replies shown whole and folded only past about three screens, no redraw when nothing changed, your reading place kept when new turns arrive, an optional **Open decisions** view, whose file can also feed the **Waiting on you** bar (see below).
 
-Click an option on a pinned question and the chat scrolls to that question, where you answer it with Claude Code's own buttons. The panel never types into the chat box and never presses Enter.
+Click an option on a pinned question and the chat scrolls to that question, where you answer it with Claude Code's own buttons. The panel sends no prompt and does not type into the chat's message box; to scroll the chat it uses the chat's own find box.
+
+## Which chat is shown
+
+The header says how the chat was chosen:
+
+| Header | Meaning |
+|---|---|
+| `Following: <title>` | Chosen automatically: the Claude Code tab you focused, or else the newest chat of the open folder. |
+| `Selected: <title>` | You picked it. |
+| `Saved chat: <title>` | Not written for 30 minutes and not matched to a focused tab, or a picked chat that old. |
+| `Several chats match - pick one` | The tab title fits more than one chat, or two chats are being written and no tab tells them apart. The line below names the one on screen. |
+| `No chat matches - pick one` | The focused Claude Code tab has a title no listed chat has. The line below names the chat still on screen. |
+
+When there is nothing to show, the ribbon says which case it is and what to do next: **Claude Code is not installed** (no extension and no chats), **No Claude Code chats found**, **Projects folder cannot be read**, or **No chat matches the open folder** (a chat of another folder is not followed by itself; pick it with **Chat Ribbon: Pick session**).
+
+## Waiting on you
+
+The bar at the top of the ribbon lists the unanswered questions of the chat on screen. A question from Claude Code's own menu is labelled **Answer requested**. A line of a reply that ends in a question mark is labelled **Possible question**, because it may not be blocking anything. If you set a decision file, the bar shows that file's open questions instead.
 
 ## Screenshots
 
 All screenshots use invented content. They are drawn in headless Chrome from the extension's own pages, **not** from a running VS Code window (see "Limits" below).
 
-![The ribbon: prompts, one-line replies and a Waiting on you bar with one open question](images/ribbon.png)
+![The ribbon: prompts, one-line replies and a Waiting on you bar with one question found in the chat (no decision file needed)](images/ribbon.png)
 
 ![The ribbon with a search, the time on each prompt, one selected prompt and its details open](images/rail-search-details.png)
 
@@ -62,7 +80,7 @@ The keys work when a Claude Code chat (in an editor tab or in a side bar) or the
 
 ## Chats waiting on you
 
-A second view lists every Claude Code chat on this machine whose last turn ended in a question to you (a menu question, or a last line of the reply that ends in a question mark) and that has no later message from you. Each row shows the project folder, the first line of the question and how long it has waited, longest first. Clicking a row of a chat that belongs to the folder this window has open asks Claude Code to open it (through Claude Code's own `vscode://anthropic.claude-code/open?session=...` address; VS Code asks you once to allow that). For a chat of another folder (Claude Code would start an empty chat), or without the Claude Code extension, it copies the command to resume the chat in a terminal and says so.
+A second view lists every Claude Code chat on this machine whose last turn ended in a question to you (a menu question, or a last line of the reply that ends in a question mark) and that has no later message from you. Each row shows the project folder, **Answer requested** (a menu question) or **Possible question** (a reply ending in a question mark), the first line of the question and how long it has waited, longest first. Clicking a row of a chat that belongs to the folder this window has open asks Claude Code to open it (through Claude Code's own `vscode://anthropic.claude-code/open?session=...` address; VS Code asks you once to allow that). For a chat of another folder (Claude Code would start an empty chat), or without the Claude Code extension, it copies the command to resume the chat in a terminal and says so.
 
 - Source: only Claude Code's own transcript files under the projects folder (all project folders, not only the open workspace). Only the end of each file is read, a file that did not change is not read again, and a scan runs at most every 10 seconds. A chat whose transcript is older than `chatRibbon.waitingMaxAgeDays` (14) is not listed. A chat you left with `/clear` is not listed when the new transcript starts with `/clear` within 30 minutes. Sub-agent transcripts are not chats.
 - Optional alert: `chatRibbon.waitingAlert` (off by default) shows one VS Code notification when a chat starts waiting. Chats that were already waiting when VS Code started do not notify. It never plays a sound.
@@ -72,9 +90,9 @@ A second view lists every Claude Code chat on this machine whose last turn ended
 If you keep questions that need your answer in a file, Chat Ribbon can show them. Set `chatRibbon.decisionFile` to the path of a JSON Lines file. The format is in [docs/decision-file-format.md](docs/decision-file-format.md) and a small sample is in [examples/decisions.example.jsonl](examples/decisions.example.jsonl).
 
 - **Open decisions** view: one question at a time as a whole card, with option buttons (a star marks the recommended one) and a box for your own answer. Answered and acted-on questions go to a collapsed list.
-- **Waiting on you** bar at the top of the Chat Ribbon: every open question in the file, with its age.
+- **Waiting on you** bar at the top of the Chat Ribbon: with a file set, every open question in the file, with its age.
 - Answering **appends one line** to the same file (`state: answered`). The panel first re-reads the file, so a question that was already answered is not answered twice. It never edits or deletes an existing line.
-- With the setting empty (the default) the view is hidden and the bar is not drawn. With a file set, the bar shows the file's open questions instead of the transcript's open questions; questions that Claude asked in the chat are still on the cards in the rail.
+- With the setting empty (the default) the **Open decisions** view is hidden, and the **Waiting on you** bar shows the unanswered questions found in the chat on screen. With a file set, the bar shows the file's open questions instead of the chat's; questions that Claude asked in the chat are still on the cards in the rail.
 - The panel does not run any program to deliver an answer. Whoever wrote the question reads the file.
 - **Answer delivered:** after you answer, the view shows "Answer saved HH:MM". Whoever consumes the answer writes a second line `{"id":..., "state":"read", "by":..., "at":...}` and the view then shows "Read by <by> HH:MM". If no such line appears within `chatRibbon.answerReadTimeoutMinutes` (5) the view shows "not read yet" in the warning colour and counts such answers. The panel never writes the read line itself; the file is the only channel (format: [docs/decision-file-format.md](docs/decision-file-format.md)).
 - The **Open decisions** section inside the view opens by itself when a new open question appears and collapses by itself when the last open question is answered. A VS Code extension cannot collapse a view pane, so the collapse is the section inside the view; the pane header stays. With `chatRibbon.autoRevealDecisions` (on by default) a new open question also brings the view into sight without taking keyboard focus.
@@ -93,8 +111,8 @@ Not included: any other views or buttons that need other files or programs; this
 
 | Setting | Default | What it does |
 |---|---|---|
-| `chatRibbon.projectsDir` | empty | Claude Code projects folder. Empty means `~/.claude/projects`. |
-| `chatRibbon.decisionFile` | empty | Decision file (JSON Lines). Empty hides the Open decisions view and the Waiting on you bar. |
+| `chatRibbon.projectsDir` | empty | Claude Code projects folder. Empty means `~/.claude/projects`. User or machine settings only. |
+| `chatRibbon.decisionFile` | empty | Decision file (JSON Lines). Empty hides the Open decisions view; the Waiting on you bar then shows the questions found in the chat on screen. User or machine settings only. |
 | `chatRibbon.followClear` | `true` | Join a cleared window's earlier transcript (same title, under 30 minutes apart) into one rail. |
 | `chatRibbon.waitingAlert` | `false` | One notification when a chat starts waiting on you. Never a sound. |
 | `chatRibbon.waitingMaxAgeDays` | `14` | Chats not written for longer than this are not listed in Chats waiting on you. |
@@ -103,21 +121,27 @@ Not included: any other views or buttons that need other files or programs; this
 
 Settings from the earlier name: the old `housePanel.*` keys (for example `housePanel.decisionFile`) are still read. If a setting is set under both names, the `chatRibbon.*` one wins. VS Code marks the old keys as renamed.
 
-## What it reads, writes and sends
+`chatRibbon.projectsDir` and `chatRibbon.decisionFile` (and their old names) are read only from your user or machine settings. A value in a folder's `.vscode/settings.json` is ignored, so a cloned repository cannot change which files are read or written.
 
-- **Reads:** (new in 0.3.0) the end of every transcript under the projects folder, to find chats waiting on you; the decision file named in `chatRibbon.decisionFile`, if you set one; and the session transcript files (`.jsonl`) that Claude Code keeps under `~/.claude/projects`. It reads the full text of the transcripts it shows, including your prompts and Claude's replies. The rail looks at the folders that match your open workspace (if none match, it lists sessions from all project folders); the Chats waiting on you view looks at all of them.
-- **Writes:** your clipboard. If you set `chatRibbon.decisionFile`, it also appends one line to that file each time you answer a question. "Copy message" and "Copy reply" write to it. "Jump to in chat" (chat in an editor tab only) puts a search text on the clipboard, opens the chat's find box, then puts your old clipboard text back.
-- **Network:** none. The code has no network calls, and the panel page is locked down so it cannot load remote content.
-- **Files:** it reads the transcripts and the decision file (if set). The only write is the appended answer line; it never renames or deletes a file.
-- **Log:** an output channel called "Chat Ribbon" records tab labels and the first 60 characters of text it searched for. It stays on your machine.
+## Privacy
+
+**At a glance.** Chat Ribbon processes Claude Code chat data on your computer. It reads the transcripts of the chat it shows and the endings of recent transcripts across all project folders, to find questions that may be unanswered. It makes no network requests. Jump and copy commands use the clipboard. If you set a decision file, answering a decision appends a line to that file. Read the details below before using it with sensitive chats: transcripts can hold confidential text, source code, or passwords pasted by mistake.
+
+- **Reads:** the transcript files (`.jsonl`) under the Claude Code projects folder, `~/.claude/projects` by default. For the chat on screen, the whole text, including your prompts and Claude's replies (and the earlier files of a chat joined across `/clear`). To build the chat list and match tab titles, titles and first prompts of the recent chats of the open folder's project, which can mean reading those files whole; with no folder open or no match, of all project folders. For **Chats waiting on you**, the end of every recent transcript in all project folders. Also the decision file, if you set one.
+- **Opens nothing else:** a test records every file the code opens while the views and commands run, and fails if one lies outside the projects folder and the decision file.
+- **Clipboard:** "Copy message" and "Copy reply" put text on it. "Jump to in chat", the keyboard commands and an option click on a question put a search text on it, paste that into the chat's find box and then put your old clipboard text back. Opening a waiting chat of another folder copies a resume command.
+- **Writes:** only if you set `chatRibbon.decisionFile`: one appended line per answer. It never edits, renames or deletes a file.
+- **Chat:** it sends no prompt, submits no answer to Claude Code's questions and does not type into the message box. Jumping uses the chat's find box.
+- **Network:** no network requests. The panel pages are locked down so they cannot load remote content. Opening a waiting chat hands Claude Code's own `vscode://` address to VS Code.
+- **Log:** the "Chat Ribbon" output channel records lengths, session file names and error types. It does not record prompt text, search text or tab titles. A decision-file or folder-scan error message can name a path.
 
 ## Limits
 
 - It depends on how Claude Code stores transcripts and names its chat tabs. A Claude Code update can change that and break matching.
-- Following the chat tab works by matching the tab title to a session title. An unnamed or duplicate title can pick the wrong session. Use "Pick session" then.
+- Following the chat tab works by matching the tab title to a session title. The header says when a title fits several chats or none; use "Pick session" then. A side-bar chat has no tab title, so the newest chat is followed.
 - "Jump to in chat" and the option click use the chat's find box. VS Code cannot tell this extension whether the chat found the text.
 - Question and option detection reads the transcript. Questions written as plain prose are found by a simple rule (a line ending in a question mark).
-- Tested for 0.3.0: `npm test` (495 checks: tests that start the extension and fire every command and view, the key conditions against conditions measured in a real window, the selected prompt against the pinned bar, parser, decision file, rail layout and scroll, Open decisions view, the five 0.3.0 features and the old-setting-name check each with a red arm, a no-network check of the source and the page policies, credit check). The page tests run the extension's own pages in headless Chrome at 390 and 1280 px with invented data; they print SKIPPED, and count as not run, when no Chrome or Edge is found. The scan of 200 invented transcripts took about 0.1 s the first time and about 0.01 s when nothing had changed (in the test run on the build machine).
+- Tested for 0.3.0: `npm test` (539 checks: tests that start the extension and fire every command and view, the key conditions against conditions measured in a real window, the selected prompt against the pinned bar, parser, decision file, rail layout and scroll, Open decisions view, the five 0.3.0 features and the old-setting-name check each with a red arm, the empty states, the header line, question labels, the log, folder settings and which files are opened, a no-network check of the source and the page policies, credit check). The page tests run the extension's own pages in headless Chrome at 390 and 1280 px with invented data; they print SKIPPED, and count as not run, when no Chrome or Edge is found. The scan of 200 invented transcripts took about 0.1 s the first time and about 0.01 s when nothing had changed (in the test run on the build machine).
 - 0.3.0 package: built with `vsce package` and walked in a real desktop VS Code window (the official Windows archive build, scratch profile, extensions and home folders) with invented transcripts and an invented decision file, driven over the debugging port. Without Claude Code (22 checks): the ribbon, the five keyboard commands pressed inside it, the selected prompt below the pinned bar, search, Details, the decision answers and read line, the waiting list. With Claude Code 2.1.339 installed and **signed out** (21 checks): the five keys with the chat in the side bar and in an editor tab; the keys left alone in a text editor, the terminal, the Search box and the Explorer; "Jump to in chat" and the keys scrolling the chat in an editor tab; nothing typed into a side-bar chat; opening a waiting chat of the open folder. All 43 checks passed. Keys were sent through the debugging port, not a physical keyboard, and a signed-in Claude Code (a live, growing chat) was not tested. The README screenshots come from the headless-Chrome pages, not from VS Code.
 - The statements below were observed with 0.1.0 and not re-run for 0.2.0. Tested on Windows in VS Code, and installed and opened in code-server on Linux with a sample transcript. macOS is not tested.
 - Also run in desktop VS Code 1.147 on Windows (separate scratch profile) with the Claude Code extension: the rail followed the live chat tab and, with a synthetic transcript, showed prompts, replies and the pinned question. There is no paste-an-answer button: Claude Code's own question box holds focus while a question waits, so the panel does not try to answer for you. "Jump to in chat" and the option click (which scrolls to the question) were not confirmed in that automated run (the window was driven remotely and was not focused); for 0.3.0 the jump is covered above.
@@ -141,6 +165,7 @@ node tests/test-delivery.js       # browser part
 node tests/test-wiring-host.js    # starts the extension and fires every command and view
 node tests/test-wiring-page.js    # browser; the same messages in the real pages
 node tests/test-config.js
+node tests/test-release-items.js  # browser part
 node tests/test-no-network.js
 node scripts/make-screenshots.js  # redraws the 0.3.0 images
 npx @vscode/vsce package
