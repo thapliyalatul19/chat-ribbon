@@ -14,7 +14,7 @@ Chat Ribbon adds a side panel beside your Claude Code chat, with a view called *
 - the first line of Claude's final reply to each one,
 - the questions Claude asked you, pinned on top until you answer them.
 
-New in 0.3.0 (the first release under the name Chat Ribbon; the extension was called House Panel before, see CHANGELOG): keyboard commands for next and previous prompt, a search box with highlight, the time on every prompt, a collapsed **Details** block on each prompt, a list of every chat waiting on you, and an "answer delivered" line for the optional decision file (all described below).
+New in 0.3.0 (the first release under the name Chat Ribbon, see CHANGELOG): keyboard commands for next and previous prompt, a search box with highlight, the time on every prompt, a collapsed **Details** block on each prompt, a list of every chat waiting on you, and an "answer delivered" line for the optional decision file (all described below).
 
 In 0.2.0: one scroll for the whole rail (no scroll boxes inside replies), long replies shown whole and folded only past about three screens, no redraw when nothing changed, your reading place kept when new turns arrive, and an optional **Open decisions** view with a **Waiting on you** bar (see below).
 
