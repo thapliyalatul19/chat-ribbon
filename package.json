@@ -31,7 +31,7 @@
   ],
   "main": "./extension.js",
   "scripts": {
-    "test": "node tests/test-rail.js && node tests/test-segments.js && node tests/test-title.js && node tests/test-question-full.js && node tests/test-decisionfile.js && node tests/test-rail-scroll.js && node tests/test-decisions-view.js && node tests/test-nav.js && node tests/test-details.js && node tests/test-panel-ui.js && node scripts/check-credit.js"
+    "test": "node tests/test-rail.js && node tests/test-segments.js && node tests/test-title.js && node tests/test-question-full.js && node tests/test-decisionfile.js && node tests/test-rail-scroll.js && node tests/test-decisions-view.js && node tests/test-nav.js && node tests/test-details.js && node tests/test-panel-ui.js && node tests/test-waiting.js && node tests/test-waiting-view.js && node tests/test-delivery.js && node tests/test-no-network.js && node scripts/check-credit.js"
   },
   "activationEvents": [
     "onStartupFinished"
@@ -58,6 +58,11 @@
           "id": "housePanel.decisions",
           "name": "Open decisions",
           "when": "housePanel.hasDecisionFile"
+        },
+        {
+          "type": "webview",
+          "id": "housePanel.waiting",
+          "name": "Chats waiting on you"
         }
       ]
     },
@@ -108,6 +113,28 @@
           "type": "string",
           "default": "",
           "description": "Path of a decision file (JSON Lines, see docs/decision-file-format.md). Empty = the Open decisions view is hidden and the Waiting on you bar is not drawn. Answering a question appends one line to this file."
+        },
+        "housePanel.waitingAlert": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show one notification when a Claude Code chat starts waiting on you (its last turn ended in a question). Off by default. Never plays a sound."
+        },
+        "housePanel.waitingMaxAgeDays": {
+          "type": "number",
+          "default": 14,
+          "minimum": 1,
+          "description": "Chats whose transcript was last written more than this many days ago are not listed in Chats waiting on you."
+        },
+        "housePanel.answerReadTimeoutMinutes": {
+          "type": "number",
+          "default": 5,
+          "minimum": 1,
+          "description": "After you answer a decision, how many minutes to wait for a \"read\" line in the decision file before the view says \"not read yet\"."
+        },
+        "housePanel.autoRevealDecisions": {
+          "type": "boolean",
+          "default": true,
+          "description": "Bring the Open decisions view into sight (without taking keyboard focus) when a new open question appears in the decision file."
         }
       }
     },

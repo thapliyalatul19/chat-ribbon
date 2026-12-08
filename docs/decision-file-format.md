@@ -28,13 +28,34 @@ replaces the same field from an earlier one. So you ask a question with one line
 | `answered_at` | ISO 8601 time | When it was answered. |
 | `answered_by` | string | The panel writes `house-panel`. |
 | `acted_at` | ISO 8601 time | When the answer was carried out. |
+| `by` | string | Only on a **read** line: who consumed the answer (a program or a person). |
+| `at` | ISO 8601 time | Only on a **read** line: when it was read. |
 | `note` | string | Free text. Not shown. |
 
 ## States
 
 - **open**: waiting for you. Shown on a card and in the bar, oldest first.
-- **answered**: you (or a program) gave an answer. Moves to the collapsed "Answered or acted on" list.
+- **answered**: you (or a program) gave an answer. Moves to the collapsed "Answered or acted on" list. A later `read` line tells the view the answer arrived.
 - **acted**: the answer was carried out. Only a program or person other than the panel writes this state; the panel never does.
+
+## Answer delivered: sent, then read
+
+An answer has two steps, and the file is the only channel for both.
+
+1. **Sent.** The panel appends the `answered` line (see below). The view then shows **Answer saved HH:MM**.
+2. **Read.** Whoever consumes the answer (the program that asked, or a person) appends one more line after it has read the answer:
+
+```
+{"id":"demo-1","state":"read","by":"export-job","at":"2026-03-02T09:20:40.000Z"}
+```
+
+The view then shows **Read by export-job HH:MM**. A `read` line never changes the decision's state: it stays `answered` (or `acted`).
+If no `read` line appears within the time set by `housePanel.answerReadTimeoutMinutes` (default 5 minutes), the view shows
+**not read yet** in the warning colour and counts such answers above the "Answered or acted on" list. A decision whose state is
+`acted` counts as read. The panel never writes a `read` line itself: it only reports what the file says. There is no message
+system and no network; if nobody writes the line, the view says so.
+
+The file `examples/decisions-delivery.example.jsonl` shows one answer that was read and one that was not.
 
 ## What answering does
 

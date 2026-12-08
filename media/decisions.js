@@ -9,6 +9,21 @@
   const notes = new Map();   // decision id -> the result of the last answer click
   const sending = new Set();
   const drafts = new Map();  // decision id -> text typed so far
+  // The "Open decisions" section opens by itself when a new open question appears and collapses by itself when the last one
+  // is answered. The reader can still open or close it by hand; the next new question opens it again.
+  let sectOpen = false, prevIds = new Set();
+  const hhmm = iso => { const t = Date.parse(iso || ''); return Number.isNaN(t) ? '' : new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
+  // "Answer saved 09:20", then "Read by <who> 09:21" when the consumer wrote a read line, else "not read yet" once the wait ran out.
+  function delivery(d) {
+    const v = d.delivery;
+    if (!v) return null;
+    const line = el('div', 'deliv' + (v.late ? ' late' : ''));
+    const saved = hhmm(v.savedAt);
+    line.append(el('span', 'saved', saved ? 'Answer saved ' + saved : 'Answer saved'));
+    if (v.read) line.append(el('span', 'read', ' · ' + (d.state === 'acted' && !v.readBy ? 'Acted on' : 'Read by ' + (v.readBy || 'the asker')) + (hhmm(v.readAt) ? ' ' + hhmm(v.readAt) : '')));
+    else if (v.late) line.append(el('span', 'unread', ' · not read yet'));
+    return line;
+  }
 
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const when = iso => { const t = Date.parse(iso || ''); return Number.isNaN(t) ? '' : new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
@@ -51,7 +66,12 @@
   function render() {
     root.textContent = '';
     if (data.error) { root.append(el('div', 'err', 'Could not read the decision file: ' + data.error)); return; }
-    if (!data.open.length) root.append(el('div', 'empty', data.file ? 'Nothing is waiting on you.' : 'No decision file is set.'));
+    const sect = el('details', 'sect');
+    sect.open = sectOpen;
+    sect.append(el('summary', null, `Open decisions (${data.open.length})`));
+    sect.addEventListener('toggle', () => { sectOpen = sect.open; });
+    root.append(sect);
+    if (!data.open.length) sect.append(el('div', 'empty', data.file ? 'Nothing is waiting on you.' : 'No decision file is set.'));
     else {
       // Stay on the same decision when the list changes; fall back to the nearest index.
       const keep = data.open.findIndex(d => d.id === curId);
@@ -63,14 +83,17 @@
       prev.onclick = () => { idx--; curId = data.open[idx].id; render(); };
       next.onclick = () => { idx++; curId = data.open[idx].id; render(); };
       nav.append(prev, el('span', 'count', `${idx + 1} of ${data.open.length}`), next);
-      root.append(nav, card(data.open[idx], idx, data.open.length));
+      sect.append(nav, card(data.open[idx], idx, data.open.length));
     }
+    const late = data.done.filter(d => d.delivery && d.delivery.late).length;
+    if (late) root.append(el('div', 'lateline', late === 1 ? '1 answer not read yet' : late + ' answers not read yet'));
     if (data.done.length) {
       const det = el('details', 'done');
       det.append(el('summary', null, `Answered or acted on (${data.done.length})`));
       data.done.slice(0, 30).forEach(d => {
         const r = el('div', 'row');
         r.append(el('div', 'q', d.question), el('div', 'a', (d.state === 'acted' ? 'Acted on' : 'Answered') + (d.answer ? ': ' + d.answer : '')));
+        const dl = delivery(d); if (dl) r.append(dl);
         det.append(r);
       });
       root.append(det);
@@ -79,7 +102,14 @@
 
   window.addEventListener('message', e => {
     const m = e.data; if (!m) return;
-    if (m.type === 'data') { data = { open: m.open || [], done: m.done || [], error: m.error || null, file: m.file || '' }; render(); }
+    if (m.type === 'data') {
+      data = { open: m.open || [], done: m.done || [], error: m.error || null, file: m.file || '' };
+      const ids = new Set(data.open.map(d => d.id));
+      if (data.open.some(d => !prevIds.has(d.id))) sectOpen = true;    // a new question: open the section
+      if (!data.open.length) sectOpen = false;                          // the last one was answered: collapse it
+      prevIds = ids;
+      render();
+    }
     if (m.type === 'result') {
       sending.delete(m.id);
       notes.set(m.id, m.saved ? 'Recorded.' : 'NOT recorded: ' + m.message);

@@ -25,3 +25,8 @@ textarea { width: 100%; box-sizing: border-box; resize: vertical; background: va
 .done .row { padding: 6px 0; border-bottom: 1px solid var(--vscode-widget-border, #3334); }
 .done .q { overflow-wrap: anywhere; }
 .done .a { opacity: .75; font-size: .9em; }
+
+.sect > summary { cursor: pointer; font-weight: 600; margin-bottom: 6px; }
+.deliv { font-size: .85em; opacity: .85; margin-top: 2px; }
+.deliv.late .unread, .lateline { color: var(--vscode-editorWarning-foreground, #cca700); opacity: 1; }
+.lateline { margin-top: 10px; font-size: .9em; }

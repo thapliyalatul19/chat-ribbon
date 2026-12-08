@@ -10,6 +10,9 @@ const actions = require('./lib/actions');
 const decisionfile = require('./lib/decisionfile');
 const details = require('./lib/details');
 const navhost = require('./lib/nav-host');
+const waitinghost = require('./lib/waiting-host');
+const signal = require('./lib/decision-signal');
+const { Reveal } = require('./lib/decision-reveal');
 
 function projectsRoot() {
   const c = vscode.workspace.getConfiguration('housePanel').get('projectsDir');
@@ -258,7 +261,7 @@ class RailProvider {
 }
 
 // ---- Open decisions view: one card at a time from the decision file. Hidden until housePanel.decisionFile names a file. ----
-const shared = { decisions: null };
+const shared = { decisions: null, reveal: null };
 
 class DecisionsView {
   constructor(ctx) { this.ctx = ctx; this.view = null; this.timer = null; this.watcher = null; this.watched = null; }
@@ -296,7 +299,10 @@ class DecisionsView {
     const r = decisionfile.readFile(f);
     const open = decisionfile.openList(r.records);
     this.view.badge = open.length ? { value: open.length, tooltip: open.length + ' open question(s)' } : undefined;
-    if (this.view.visible) this.view.webview.postMessage({ type: 'data', file: f, error: r.error, open, done: decisionfile.doneList(r.records) });
+    const now = Date.now(), tmo = vscode.workspace.getConfiguration('housePanel').get('answerReadTimeoutMinutes');
+    const done = decisionfile.doneList(r.records).map(d => ({ ...d, delivery: signal.deliveryOf(d, now, tmo) }));
+    if (this.view.visible) this.view.webview.postMessage({ type: 'data', file: f, error: r.error, open, done });
+    if (shared.reveal) shared.reveal.check();
   }
 
   onMessage(m) {
@@ -317,11 +323,21 @@ function activate(ctx) {
   const provider = new RailProvider(ctx);
   const decisions = new DecisionsView(ctx);
   shared.rail = provider; shared.decisions = decisions;
+  shared.reveal = new Reveal({ vscode, getFile: decisionFile, getView: () => decisions.view, log: l => provider.log(l),
+    enabled: () => vscode.workspace.getConfiguration('housePanel').get('autoRevealDecisions') !== false });
+  // Look at the file every 5 s even when the Open decisions view has never been opened this session.
+  const revealTimer = setInterval(() => { try { shared.reveal.check(); } catch { /* unreadable file: try again later */ } }, 5000);
   setDecisionContext();
+  const waitingView = new waitinghost.WaitingView({ vscode, extensionUri: ctx.extensionUri, projectsRoot, log: l => provider.log(l) });
+  if (vscode.workspace.getConfiguration('housePanel').get('waitingAlert') === true) waitingView.start();
   ctx.subscriptions.push(
+    vscode.window.registerWebviewViewProvider('housePanel.waiting', waitingView, { webviewOptions: { retainContextWhenHidden: true } }),
+    vscode.workspace.onDidChangeConfiguration(e => { if (e.affectsConfiguration('housePanel.waitingAlert') && vscode.workspace.getConfiguration('housePanel').get('waitingAlert') === true) waitingView.start(); }),
+    { dispose: () => waitingView.stop() },
     vscode.window.registerWebviewViewProvider('housePanel.decisions', decisions, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.workspace.onDidChangeConfiguration(e => { if (e.affectsConfiguration('housePanel.decisionFile')) { setDecisionContext(); provider.restartDecisionWatch(); provider.applyDecisions(true); decisions.refresh(); } }),
     { dispose: () => decisions.stop() },
+    { dispose: () => clearInterval(revealTimer) },
     vscode.window.registerWebviewViewProvider('housePanel.promptRail', provider, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.window.tabGroups.onDidChangeTabs(() => provider.onActiveTab()),
     vscode.window.tabGroups.onDidChangeTabGroups(() => provider.onActiveTab()),

@@ -1,0 +1,5 @@
+{"id":"ship-1","state":"open","question":"Ship the nightly export with the 3 warnings?","asker":"export-job","asked_at":"2026-03-02T09:00:00Z","options":[{"key":"ship","label":"Ship it","recommended":true},{"key":"hold","label":"Hold"}]}
+{"id":"ship-1","state":"answered","answer":"Ship it","answered_at":"2026-03-02T09:20:11.000Z","answered_by":"house-panel"}
+{"id":"ship-1","state":"read","by":"export-job","at":"2026-03-02T09:20:40.000Z"}
+{"id":"ship-2","state":"open","question":"Delete the staging copy of the report?","asker":"cleanup-job","asked_at":"2026-03-02T09:05:00Z","options":["Delete","Keep"]}
+{"id":"ship-2","state":"answered","answer":"Keep","answered_at":"2026-03-02T09:21:00.000Z","answered_by":"house-panel"}
