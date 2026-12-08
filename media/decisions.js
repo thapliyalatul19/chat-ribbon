@@ -1,0 +1,91 @@
+// Open decisions view: one question at a time as a whole card, option buttons, your own answer box.
+// Renders what extension.js posts; makes no network requests. Text is set with textContent, never as HTML.
+(function () {
+  const vscode = acquireVsCodeApi();
+  const root = document.getElementById('root');
+  let data = { open: [], done: [], error: null, file: '' };
+  let idx = 0;
+  let curId = null;
+  const notes = new Map();   // decision id -> the result of the last answer click
+  const sending = new Set();
+  const drafts = new Map();  // decision id -> text typed so far
+
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const when = iso => { const t = Date.parse(iso || ''); return Number.isNaN(t) ? '' : new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+
+  function send(id, text) {
+    const t = String(text || '').trim();
+    if (!t || sending.has(id)) return;
+    sending.add(id); notes.set(id, 'Saving…');
+    vscode.postMessage({ type: 'answer', id, text: t });
+    render();
+  }
+
+  function card(d, n, total) {
+    const c = el('div', 'card');
+    const head = el('div', 'head');
+    head.append(el('span', 'qicon', '?'), el('span', 'asker', d.asker || 'A question for you'));
+    if (d.asked_at) head.append(el('span', 'when', 'asked ' + when(d.asked_at)));
+    c.append(head);
+    c.append(el('div', 'question', d.question));
+    if (d.blocks) c.append(el('div', 'blocks', 'Blocks: ' + d.blocks));
+    const busy = sending.has(d.id);
+    if (d.options.length) {
+      const box = el('div', 'opts');
+      d.options.forEach(o => {
+        const b = el('button', 'opt' + (o.recommended ? ' rec' : ''), (o.recommended ? '★ ' : '') + o.label);
+        b.disabled = busy; b.title = o.recommended ? 'Recommended' : '';
+        b.onclick = () => send(d.id, o.key);
+        box.append(b);
+      });
+      c.append(box);
+    }
+    const ta = el('textarea'); ta.placeholder = 'Or write your own answer'; ta.rows = 3; ta.value = drafts.get(d.id) || ''; ta.disabled = busy;
+    ta.oninput = () => drafts.set(d.id, ta.value);
+    const go = el('button', 'primary', 'Send answer'); go.disabled = busy;
+    go.onclick = () => send(d.id, ta.value);
+    c.append(ta, go, el('div', 'note', notes.get(d.id) || ''));
+    return c;
+  }
+
+  function render() {
+    root.textContent = '';
+    if (data.error) { root.append(el('div', 'err', 'Could not read the decision file: ' + data.error)); return; }
+    if (!data.open.length) root.append(el('div', 'empty', data.file ? 'Nothing is waiting on you.' : 'No decision file is set.'));
+    else {
+      // Stay on the same decision when the list changes; fall back to the nearest index.
+      const keep = data.open.findIndex(d => d.id === curId);
+      idx = keep >= 0 ? keep : Math.min(idx, data.open.length - 1);
+      curId = data.open[idx].id;
+      const nav = el('div', 'nav');
+      const prev = el('button', 'btn', '‹ Previous'), next = el('button', 'btn', 'Next ›');
+      prev.disabled = idx === 0; next.disabled = idx === data.open.length - 1;
+      prev.onclick = () => { idx--; curId = data.open[idx].id; render(); };
+      next.onclick = () => { idx++; curId = data.open[idx].id; render(); };
+      nav.append(prev, el('span', 'count', `${idx + 1} of ${data.open.length}`), next);
+      root.append(nav, card(data.open[idx], idx, data.open.length));
+    }
+    if (data.done.length) {
+      const det = el('details', 'done');
+      det.append(el('summary', null, `Answered or acted on (${data.done.length})`));
+      data.done.slice(0, 30).forEach(d => {
+        const r = el('div', 'row');
+        r.append(el('div', 'q', d.question), el('div', 'a', (d.state === 'acted' ? 'Acted on' : 'Answered') + (d.answer ? ': ' + d.answer : '')));
+        det.append(r);
+      });
+      root.append(det);
+    }
+  }
+
+  window.addEventListener('message', e => {
+    const m = e.data; if (!m) return;
+    if (m.type === 'data') { data = { open: m.open || [], done: m.done || [], error: m.error || null, file: m.file || '' }; render(); }
+    if (m.type === 'result') {
+      sending.delete(m.id);
+      notes.set(m.id, m.saved ? 'Recorded.' : 'NOT recorded: ' + m.message);
+      if (m.saved) drafts.delete(m.id);
+      render();
+    }
+  });
+  vscode.postMessage({ type: 'ready' });
+})();

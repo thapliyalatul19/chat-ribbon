@@ -1,0 +1,27 @@
+/* Open decisions view. Colours come from VS Code theme variables. */
+body { margin: 0; padding: 8px 10px; font-family: var(--vscode-font-family); font-size: var(--vscode-font-size, 13px); color: var(--vscode-foreground); }
+button { font: inherit; cursor: pointer; }
+.nav { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.count { opacity: .8; flex: 1; text-align: center; }
+.btn { border: 1px solid var(--vscode-widget-border, #555); background: transparent; color: var(--vscode-foreground); border-radius: 4px; padding: 2px 8px; }
+.btn:disabled, .opt:disabled, .primary:disabled { opacity: .45; cursor: default; }
+.card { border: 1px solid var(--vscode-widget-border, #555); border-radius: 8px; padding: 10px; }
+.head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: .9em; opacity: .9; }
+.qicon { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; border-radius: 50%; background: var(--vscode-charts-orange, #fb923c); color: #111; font-weight: 700; }
+.asker { font-weight: 600; }
+.when { margin-left: auto; opacity: .75; }
+.question { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; margin: 4px 0 8px; }
+.blocks { opacity: .8; font-size: .9em; margin-bottom: 8px; }
+.opts { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.opt { width: 100%; text-align: left; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--vscode-button-secondaryBackground, #555); background: var(--vscode-button-secondaryBackground, transparent); color: var(--vscode-button-secondaryForeground, var(--vscode-foreground)); }
+.opt.rec { border-color: var(--vscode-charts-green, #4ade80); }
+textarea { width: 100%; box-sizing: border-box; resize: vertical; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, #555); border-radius: 4px; padding: 6px; font: inherit; }
+.primary { margin-top: 6px; border: none; border-radius: 4px; padding: 5px 12px; background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+.note { margin-top: 6px; font-size: .9em; opacity: .85; min-height: 1em; }
+.empty, .err { padding: 12px 4px; opacity: .85; }
+.err { color: var(--vscode-errorForeground, #f87171); opacity: 1; }
+.done { margin-top: 12px; }
+.done summary { cursor: pointer; opacity: .85; }
+.done .row { padding: 6px 0; border-bottom: 1px solid var(--vscode-widget-border, #3334); }
+.done .q { overflow-wrap: anywhere; }
+.done .a { opacity: .75; font-size: .9em; }

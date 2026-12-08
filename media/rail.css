@@ -11,6 +11,7 @@
   --bg: var(--vscode-sideBar-background, #181818);
 }
 * { box-sizing: border-box; }
+html { overflow-anchor: none; }   /* 0.6.0: the rail keeps the reader's place itself (media/rail.js); the browser's own anchoring would double-adjust */
 body { margin: 0; padding: 0 10px 24px; font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); line-height: 1.45; color: var(--vscode-foreground); background: var(--bg); }
 
 /* ---- header ---- */
@@ -25,14 +26,18 @@ header { position: sticky; top: 0; z-index: 3; margin: 0 -10px; padding: 10px 10
 .live.off { background: var(--muted); animation: none; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent); } 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
 .tools { display: flex; gap: 6px; margin-top: 8px; }
-select, input[type=search] { min-width: 0; flex: 1 1 0; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--line)); border-radius: 8px; padding: 4px 8px; font: inherit; font-size: .9em; outline: none; }
-#session { flex: 1.35 1 0; }
+select, input[type=search] { min-width: 0; flex: 1; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--line)); border-radius: 8px; padding: 4px 8px; font: inherit; font-size: .9em; outline: none; }
 select:focus, input[type=search]:focus { border-color: var(--vscode-focusBorder, var(--accent)); }
 button { font: inherit; cursor: pointer; }
 button.icon { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--vscode-foreground); font-size: 1.05em; transition: transform .3s, background .2s; }
 button.icon:hover { background: var(--vscode-toolbar-hoverBackground, rgba(128,128,128,.15)); transform: rotate(90deg); }
 .err { color: var(--vscode-errorForeground); }
 
+/* ---- update banner ---- */
+#update.has { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; padding: 9px 11px; border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  animation: rise .35s ease-out; }
+.upd-text { flex: 1; font-size: .88em; }
 .warn-line { margin-top: 3px; color: var(--warn); font-size: .92em; }
 button.primary { flex: none; padding: 5px 12px; border: none; border-radius: 14px; font-weight: 600; font-size: .85em;
   color: var(--accent-fg); background: var(--accent); }
@@ -40,11 +45,12 @@ button.primary:hover { filter: brightness(1.12); }
 button.primary:disabled { opacity: .6; cursor: default; }
 
 /* ---- pinned questions ---- */
-#pins.has { position: sticky; top: 92px; z-index: 2; margin: 8px 0 4px; padding: 6px 10px; max-height: 32vh; overflow-y: auto;
+#pins.has { position: sticky; top: var(--hdr, 92px); z-index: 2; margin: 8px 0 4px; padding: 6px 10px;
   border-radius: 14px; background: color-mix(in srgb, var(--warn) 10%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
 .pinhead { display: flex; align-items: center; gap: 7px; font-weight: 600; color: var(--warn); cursor: pointer; min-width: 0; }
 .pinpeek { flex: 1; min-width: 0; font-weight: 400; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+#pins.expanded { position: static; }   /* 0.6.0: no scroll box in the bar; an opened list is part of the page */
 #pins.expanded .pinhead { margin-bottom: 4px; }
 .qtag { margin-top: 5px; font-size: .8em; color: var(--muted); display: flex; align-items: center; gap: 6px; }
 .qtag.open { color: var(--warn); }
@@ -84,7 +90,11 @@ main { padding-top: 6px; }
   color: #fff; background: radial-gradient(circle at 30% 30%, #f0a37a, #c96442 70%); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
 .me-col { min-width: 0; flex: 1; display: flex; flex-direction: column; align-items: flex-start; }
 .me-b { background: var(--surface); border: 1px solid var(--line); border-top-left-radius: 5px; max-width: 100%; }
-.me-b.full { width: 100%; max-height: 60vh; overflow-y: auto; }
+.me-b.full { width: 100%; }   /* no inner scroll box; a long reply is shown whole and the page scrolls */
+.me-b.foldable.folded { max-height: calc(var(--vh2, 1400px)); overflow: clip; position: relative; }   /* a reply over ~3 screens folds to 2; it clips, it never scrolls */
+.me-b.foldable.folded::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 56px; background: linear-gradient(transparent, var(--surface)); pointer-events: none; }
+.foldtoggle { margin: 4px 0 0; padding: 3px 12px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--vscode-textLink-foreground); font-size: .8em; }
+.foldtoggle:hover { border-color: var(--vscode-focusBorder, var(--accent)); }
 .more { display: block; margin-top: 4px; font-size: .8em; color: var(--vscode-textLink-foreground); }
 .dim { color: var(--muted); font-style: italic; }
 
@@ -95,8 +105,8 @@ main { padding-top: 6px; }
 .bubble ul, .bubble ol { margin: 2px 0; padding-left: 20px; }
 .bubble blockquote { margin: 3px 0; padding-left: 8px; border-left: 3px solid var(--line); color: var(--muted); }
 .bubble code { font-family: var(--vscode-editor-font-family); font-size: .9em; padding: 1px 4px; border-radius: 4px; background: var(--vscode-textCodeBlock-background, rgba(128,128,128,.15)); }
-.bubble pre { margin: 6px 0; padding: 8px; border-radius: 8px; overflow-x: auto; background: var(--vscode-textCodeBlock-background, rgba(0,0,0,.25)); cursor: text; }
-.bubble pre code { padding: 0; background: none; white-space: pre; }
+.bubble pre { margin: 6px 0; padding: 8px; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--vscode-textCodeBlock-background, rgba(0,0,0,.25)); cursor: text; }   /* 0.6.0: wraps, so no sideways scroll box */
+.bubble pre code { padding: 0; background: none; white-space: pre-wrap; }
 .link { text-decoration: underline dotted; }
 
 /* question cards */
@@ -127,3 +137,25 @@ span.pill { cursor: default; }
 .empty { padding: 40px 0; text-align: center; color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ---- the pinned "Waiting on you" bar (open records of the decision file) ---- */
+#ledger.has { position: sticky; top: var(--hdr, 92px); z-index: 2; margin: 8px 0 4px; padding: 6px 10px 8px; border-radius: 14px;
+  background: color-mix(in srgb, var(--warn) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.lhead { display: flex; align-items: center; gap: 7px; font-weight: 600; color: var(--warn); }
+.lrow { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.lline { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.lq { flex: 1; min-width: 0; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lq.full { white-space: normal; overflow-wrap: anywhere; }
+.lb { color: var(--muted); }
+.lage { flex: none; font-size: .8em; color: var(--muted); }
+.ljump { flex: none; padding: 0 8px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--vscode-textLink-foreground); font-size: .78em; }
+.lbtns { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.pill.ans { cursor: pointer; color: var(--vscode-foreground); }
+.pill.ans.rec { border-color: color-mix(in srgb, var(--accent) 70%, transparent); font-weight: 600; }
+.pill.ans:disabled { opacity: .55; cursor: default; }
+.lnote { font-size: .78em; color: var(--ok); }
+.lnote:empty { display: none; }
+.lmore { margin-top: 6px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--vscode-textLink-foreground); font-size: .8em; }
+.mw.on { color: var(--warn); font-weight: 600; }
+.mu { cursor: pointer; text-decoration: underline dotted; }
+.qtag.maybe { color: var(--muted); font-style: italic; }

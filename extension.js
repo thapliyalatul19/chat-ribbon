@@ -7,10 +7,17 @@ const os = require('os');
 const path = require('path');
 const rail = require('./lib/rail');
 const actions = require('./lib/actions');
+const decisionfile = require('./lib/decisionfile');
 
 function projectsRoot() {
   const c = vscode.workspace.getConfiguration('housePanel').get('projectsDir');
   return c && c.trim() ? c.trim() : path.join(os.homedir(), '.claude', 'projects');
+}
+
+// The decision file (docs/decision-file-format.md). Empty setting = the Open decisions view is hidden.
+function decisionFile() {
+  const c = vscode.workspace.getConfiguration('housePanel').get('decisionFile');
+  return c && String(c).trim() ? String(c).trim() : '';
 }
 
 // Project dirs for the open workspace folders (case-insensitive: both C-- and c-- exist).
@@ -40,13 +47,15 @@ class RailProvider {
     view.onDidDispose(() => this.stop());
     view.onDidChangeVisibility(() => { if (view.visible) this.refresh(); });
     // The newest session can change (a new window, a /clear): re-check every 5 s.
-    this.timer = setInterval(() => { if (!this.pinned && view.visible) this.refresh(true); }, 5000);
+    this.timer = setInterval(() => { this.applyDecisions(); if (!this.pinned && view.visible) this.refresh(true); }, 5000);
+    this.watchDecisions();
     this.refresh();
   }
 
   stop() {
     if (this.watcher) { this.watcher.close(); this.watcher = null; }
     if (this.timer) { clearInterval(this.timer); this.timer = null; }
+    if (this.dWatcher) { this.dWatcher.close(); this.dWatcher = null; }
   }
 
   setHtml() {
@@ -122,6 +131,11 @@ class RailProvider {
     const sessions = rail.listSessions(workspaceDirs(), 40);
     const file = this.currentFile(sessions);
     if (quiet && file === this.watchedFile) return;
+    // A transcript that did not change (size + mtime, same options) is not parsed again; the last parse is posted as is.
+    let sig = null;
+    try { const st = fs.statSync(file); sig = [file, st.size, st.mtimeMs, vscode.workspace.getConfiguration('housePanel').get('followClear')].join('|'); } catch { sig = null; }
+    if (sig && sig === this.parsedSig && this.lastMsg && this.lastMsg.file === file && this.lastMsg.pinned === !!this.pinned) { this.applyDecisions(true); return; }
+    this.parsedSig = sig;
     let data = { files: [], prompts: [], open: [], title: null };
     let error = null;
     if (file) {
@@ -136,13 +150,47 @@ class RailProvider {
     // The header shows the same label as the session list.
     const curS = file && (sessions.find(s => s.file === file) || { file, id: path.basename(file, '.jsonl') });
     if (curS && !data.title) data.title = this.labelOf(curS);
-    this.view.webview.postMessage({ type: 'data', sessions: list, file, pinned: !!this.pinned,
-      data, error, ms: Date.now() - t0 });
+    this.lastMsg = { type: 'data', sessions: list, file, pinned: !!this.pinned, data, error, ms: Date.now() - t0 };
+    this.applyDecisions(true);
+  }
+
+  // The "Waiting on you" bar reads the decision file (if the setting names one). Posted again only when its open list changed.
+  watchDecisions() {
+    const f = decisionFile();
+    if (!f) return;
+    let t = null;
+    try { this.dWatcher = fs.watch(f, () => { clearTimeout(t); t = setTimeout(() => this.applyDecisions(), 400); }); } catch { this.dWatcher = null; }
+  }
+
+  restartDecisionWatch() {
+    if (this.dWatcher) { this.dWatcher.close(); this.dWatcher = null; }
+    this.watchDecisions();
+  }
+
+  applyDecisions(force) {
+    if (!this.view || !this.lastMsg) return;
+    const f = decisionFile();
+    const bar = f ? decisionfile.buildBar(decisionfile.readFile(f).records, Date.now()) : null;
+    const sig = decisionfile.signature(bar) + '|' + (f ? 1 : 0);
+    if (!force && sig === this.lastSig) return;
+    this.lastSig = sig;
+    this.lastMsg = { ...this.lastMsg, ledger: bar };
+    this.view.webview.postMessage(this.lastMsg);
+  }
+
+  // An answer typed or clicked in the rail's bar takes the same path as the Open decisions view.
+  answerDecision(m) {
+    const out = decisionfile.answer(decisionFile(), String(m.id), m.text);
+    if (this.view) this.view.webview.postMessage({ type: 'result', id: m.id, saved: out.saved, sentAt: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), message: out.message });
+    this.applyDecisions(true);
+    shared.decisions && shared.decisions.refresh();
   }
 
   async onMessage(m) {
     if (m.type === 'ready') return this.refresh();
     if (m.type === 'refresh') return this.refresh();
+    // Option clicks on a transcript question send a "turn:option" id and go to lib/actions.js below; a decision id is anything else.
+    if (m.type === 'answer' && m.id != null && m.text != null && m.id !== '' && !/^\d+:\d+$/.test(String(m.id))) return this.answerDecision(m);
     if (m.type === 'pick') { this.pinned = m.file || null; this.focusFile = null; this.watchedFile = null; return this.refresh(); }
     // Everything else (copy, option clicks) lives in lib/actions.js.
     try {
@@ -169,6 +217,7 @@ class RailProvider {
     <input id="filter" type="search" placeholder="Search">
   </div>
 </header>
+<section id="ledger"></section>
 <section id="pins"></section>
 <main id="rail"></main>
 <script nonce="${nonce}" src="${js}"></script>
@@ -176,9 +225,71 @@ class RailProvider {
   }
 }
 
+// ---- Open decisions view: one card at a time from the decision file. Hidden until housePanel.decisionFile names a file. ----
+const shared = { decisions: null };
+
+class DecisionsView {
+  constructor(ctx) { this.ctx = ctx; this.view = null; this.timer = null; this.watcher = null; this.watched = null; }
+
+  resolveWebviewView(view) {
+    this.view = view;
+    const w = view.webview, media = vscode.Uri.joinPath(this.ctx.extensionUri, 'media');
+    w.options = { enableScripts: true, localResourceRoots: [this.ctx.extensionUri] };
+    const nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    w.html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${w.cspSource}; script-src 'nonce-${nonce}';">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="${w.asWebviewUri(vscode.Uri.joinPath(media, 'decisions.css'))}"><title>Open decisions</title></head>
+<body><div id="root"></div><script nonce="${nonce}" src="${w.asWebviewUri(vscode.Uri.joinPath(media, 'decisions.js'))}"></script></body></html>`;
+    w.onDidReceiveMessage(m => this.onMessage(m));
+    view.onDidDispose(() => this.stop());
+    view.onDidChangeVisibility(() => { if (view.visible) this.refresh(); });
+    this.timer = setInterval(() => this.refresh(), 5000);
+  }
+
+  stop() { if (this.timer) clearInterval(this.timer); this.timer = null; if (this.watcher) this.watcher.close(); this.watcher = null; this.watched = null; }
+
+  watch(f) {
+    if (this.watched === f) return;
+    if (this.watcher) this.watcher.close();
+    this.watcher = null; this.watched = f;
+    let t = null;
+    if (f) try { this.watcher = fs.watch(f, () => { clearTimeout(t); t = setTimeout(() => this.refresh(), 400); }); } catch { this.watcher = null; }
+  }
+
+  refresh() {
+    if (!this.view) return;
+    const f = decisionFile();
+    this.watch(f);
+    const r = decisionfile.readFile(f);
+    const open = decisionfile.openList(r.records);
+    this.view.badge = open.length ? { value: open.length, tooltip: open.length + ' open question(s)' } : undefined;
+    if (this.view.visible) this.view.webview.postMessage({ type: 'data', file: f, error: r.error, open, done: decisionfile.doneList(r.records) });
+  }
+
+  onMessage(m) {
+    if (m.type === 'ready') return this.refresh();
+    if (m.type !== 'answer') return;
+    const out = decisionfile.answer(decisionFile(), String(m.id), m.text);
+    this.view.webview.postMessage({ type: 'result', id: m.id, saved: out.saved, message: out.message });
+    this.refresh();
+    shared.rail && shared.rail.applyDecisions(true);
+  }
+}
+
+function setDecisionContext() {
+  void vscode.commands.executeCommand('setContext', 'housePanel.hasDecisionFile', !!decisionFile());
+}
+
 function activate(ctx) {
   const provider = new RailProvider(ctx);
+  const decisions = new DecisionsView(ctx);
+  shared.rail = provider; shared.decisions = decisions;
+  setDecisionContext();
   ctx.subscriptions.push(
+    vscode.window.registerWebviewViewProvider('housePanel.decisions', decisions, { webviewOptions: { retainContextWhenHidden: true } }),
+    vscode.workspace.onDidChangeConfiguration(e => { if (e.affectsConfiguration('housePanel.decisionFile')) { setDecisionContext(); provider.restartDecisionWatch(); provider.applyDecisions(true); decisions.refresh(); } }),
+    { dispose: () => decisions.stop() },
     vscode.window.registerWebviewViewProvider('housePanel.promptRail', provider, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.window.tabGroups.onDidChangeTabs(() => provider.onActiveTab()),
     vscode.window.tabGroups.onDidChangeTabGroups(() => provider.onActiveTab()),
@@ -196,4 +307,4 @@ function activate(ctx) {
 
 function deactivate() {}
 
-module.exports = { activate, deactivate, RailProvider };   // RailProvider exported for tests
+module.exports = { activate, deactivate, RailProvider, DecisionsView };   // exported for tests

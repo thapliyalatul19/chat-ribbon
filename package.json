@@ -1,35 +1,75 @@
 {
   "name": "house-panel",
   "displayName": "House Panel: Prompt Rail for Claude Code (unofficial)",
-  "description": "Unofficial prompt rail for Claude Code sessions in VS Code: your prompts, the first line of each reply and open questions pinned on top. Not affiliated with Anthropic.",
-  "version": "0.1.0",
+  "description": "Unofficial prompt rail for Claude Code sessions in VS Code: your prompts, the first line of each reply and open questions pinned on top; optional Open decisions view and Waiting on you bar from a JSON Lines file. Not affiliated with Anthropic.",
+  "version": "0.2.0",
   "publisher": "thapliyalatul19",
   "author": "Atul Thapliyal",
   "license": "Apache-2.0",
   "icon": "icon.png",
-  "repository": { "type": "git", "url": "https://github.com/thapliyalatul19/house-panel" },
-  "bugs": { "url": "https://github.com/thapliyalatul19/house-panel/issues" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/thapliyalatul19/house-panel"
+  },
+  "bugs": {
+    "url": "https://github.com/thapliyalatul19/house-panel/issues"
+  },
   "homepage": "https://github.com/thapliyalatul19/house-panel#readme",
-  "keywords": ["claude", "claude code", "prompt history", "transcript", "chat", "sidebar"],
-  "engines": { "vscode": "^1.85.0" },
-  "categories": ["Other"],
+  "keywords": [
+    "claude",
+    "claude code",
+    "prompt history",
+    "transcript",
+    "chat",
+    "sidebar"
+  ],
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
   "main": "./extension.js",
-  "scripts": { "test": "node tests/test-rail.js && node tests/test-segments.js && node tests/test-title.js && node tests/test-question-full.js && node scripts/check-credit.js" },
-  "activationEvents": ["onStartupFinished"],
+  "scripts": {
+    "test": "node tests/test-rail.js && node tests/test-segments.js && node tests/test-title.js && node tests/test-question-full.js && node tests/test-decisionfile.js && node tests/test-rail-scroll.js && node tests/test-decisions-view.js && node scripts/check-credit.js"
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
     "viewsContainers": {
       "activitybar": [
-        { "id": "housePanel", "title": "House Panel", "icon": "media/rail.svg" }
+        {
+          "id": "housePanel",
+          "title": "House Panel",
+          "icon": "media/rail.svg"
+        }
       ]
     },
     "views": {
       "housePanel": [
-        { "type": "webview", "id": "housePanel.promptRail", "name": "Prompt rail" }
+        {
+          "type": "webview",
+          "id": "housePanel.promptRail",
+          "name": "Prompt rail"
+        },
+        {
+          "type": "webview",
+          "id": "housePanel.decisions",
+          "name": "Open decisions",
+          "when": "housePanel.hasDecisionFile"
+        }
       ]
     },
     "commands": [
-      { "command": "housePanel.refresh", "title": "Prompt rail: Refresh" },
-      { "command": "housePanel.pickSession", "title": "Prompt rail: Pick session" }
+      {
+        "command": "housePanel.refresh",
+        "title": "Prompt rail: Refresh"
+      },
+      {
+        "command": "housePanel.pickSession",
+        "title": "Prompt rail: Pick session"
+      }
     ],
     "configuration": {
       "title": "House Panel",
@@ -43,6 +83,11 @@
           "type": "boolean",
           "default": true,
           "description": "Join a cleared window's earlier transcript (same title, under 30 minutes apart) into one rail."
+        },
+        "housePanel.decisionFile": {
+          "type": "string",
+          "default": "",
+          "description": "Path of a decision file (JSON Lines, see docs/decision-file-format.md). Empty = the Open decisions view is hidden and the Waiting on you bar is not drawn. Answering a question appends one line to this file."
         }
       }
     }

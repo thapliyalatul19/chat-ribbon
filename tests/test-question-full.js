@@ -1,59 +1,51 @@
-// A question is rendered in full in the COLLAPSED turn, both
-// an AskUserQuestion card and a reply text that asks something. Renders media/rail.js against a
-// minimal fake DOM. Red control: a mutant of media/rail.js that clips the card question must fail.
+// A question is shown in full: both an AskUserQuestion card and a reply text that asks something.
+// Runs the shipped media/rail.js in a real browser (headless Chrome or Edge). RED arm: a copy of rail.js that clips the
+// card question to 100 characters must fail the same check. No browser found: prints SKIPPED, exits 0 (a skip is not a pass).
 'use strict';
-const fs = require('fs'), path = require('path'), vm = require('vm');
+const fs = require('fs'), os = require('os'), path = require('path');
+const { findBrowser, runPage } = require('./browser');
+const { railPage, root } = require('./pagebuilder');
+const rail = require('../lib/rail');
+
+if (!findBrowser()) { console.log('SKIPPED: no Chrome or Edge found (set CHROME_PATH). 0 checks ran.'); process.exit(0); }
 let pass = 0, fail = 0;
 const ok = (n, c, i) => { (c ? pass++ : fail++); console.log(`${c ? 'PASS' : 'FAIL'}  ${n}${i ? '  — ' + i : ''}`); };
 
-const rail = require(path.join(__dirname, '..', 'lib', 'rail.js'));
-const ts = s => `2026-10-20T15:00:${String(s).padStart(2, '0')}Z`;
-const long = (tag) => `${tag} ` + Array.from({ length: 60 }, (_, k) => `word${k}`).join(' ') + ' END-OF-' + tag + '?';
+const ts = s => `2026-03-02T15:00:${String(s).padStart(2, '0')}Z`;
+const long = tag => `${tag} ` + Array.from({ length: 60 }, (_, k) => `word${k}`).join(' ') + ' END-OF-' + tag + '?';
 const QASK = long('ASKCARD'), QTEXT = long('REPLYQ');
 const lines = [
   JSON.stringify({ type: 'user', timestamp: ts(1), message: { role: 'user', content: 'go' } }),
   JSON.stringify({ type: 'assistant', timestamp: ts(2), message: { role: 'assistant', content: [{ type: 'text', text: 'Did the first part.\n\n' + QTEXT }] } }),
   JSON.stringify({ type: 'assistant', timestamp: ts(3), message: { role: 'assistant', content: [{ type: 'tool_use', id: 't1', name: 'AskUserQuestion',
     input: { questions: [{ question: QASK, header: 'H', options: [{ label: 'Yes' }, { label: 'No' }] }] } }] } }),
-  // A later turn, so the turn above renders COLLAPSED (the newest turn opens by itself).
   JSON.stringify({ type: 'user', timestamp: ts(4), message: { role: 'user', content: 'next' } }),
   JSON.stringify({ type: 'assistant', timestamp: ts(5), message: { role: 'assistant', content: [{ type: 'text', text: 'ok' }] } }),
 ];
+const r = rail.parseLines(lines);
+r.prompts.forEach(p => { p.tid = 'turn-' + p.index; });
+const msg = { type: 'data', sessions: [], file: 'demo.jsonl', pinned: false, data: { files: ['demo.jsonl'], title: 'Demo', prompts: r.prompts, open: r.open }, error: null };
 
-function render(webview) {
-  const els = {};
-  const el = id => els[id] || (els[id] = { innerHTML: '', textContent: '', className: '', scrollTop: 0, scrollHeight: 0, clientHeight: 0,
-    addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }, classList: { add() {}, remove() {}, toggle() {} } });
-  let onMsg = null;
-  const ctx = {
-    acquireVsCodeApi: () => ({ getState: () => ({}), setState() {}, postMessage() {} }),
-    document: { getElementById: el, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] },
-    window: { addEventListener: (t, f) => { if (t === 'message') onMsg = f; } },
-    setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, requestAnimationFrame: () => 0, console,
-  };
-  ctx.window.document = ctx.document;
-  vm.runInNewContext(fs.readFileSync(webview, 'utf8'), ctx);
-  const data = rail.parseLines(lines);
-  onMsg({ data: { type: 'data', sessions: [], file: 'x.jsonl', pinned: false, data } });
-  return Object.values(els).map(e => e.innerHTML).join('\n');
-}
+const after = `(async function(){ try {
+  window.dispatchEvent(new MessageEvent('message', { data: ${JSON.stringify(msg)} }));
+  await new Promise(r => setTimeout(r, 80));
+  const t = document.getElementById('rail').textContent;
+  document.getElementById('out').textContent = JSON.stringify({ ask: t.includes('END-OF-ASKCARD?'), text: t.includes('END-OF-REPLYQ?'), qcards: document.querySelectorAll('#rail .qcard').length });
+} catch (e) { document.getElementById('out').textContent = JSON.stringify({ err: String(e) }); } })();`;
 
-const plain = s => s.replace(/<[^>]+>/g, '');
-const LIVE = path.join(__dirname, '..', 'media', 'rail.js');
-const html = render(LIVE);
-ok('collapsed: the AskUserQuestion text is shown to its last word', plain(html).includes('END-OF-ASKCARD?'));
-ok('collapsed: a question inside reply text is shown to its last word', plain(html).includes('END-OF-REPLYQ?'));
-ok(`question is ${QASK.length} chars (>= 400) so a clip would cut it`, QASK.length >= 400 && QTEXT.length >= 400);
+const real = runPage(railPage({ after }), 390, 700);
+ok('the whole AskUserQuestion text is on the page (to its last word)', real.ask === true);
+ok('the whole question asked in a reply is on the page (to its last word)', real.text === true);
+ok('the ask is drawn as a question card', real.qcards >= 1);
 
-// Red control: clip the card question to 260 chars (the old behaviour) and the arm must go red.
-const liveSrc = fs.readFileSync(LIVE, 'utf8');
-const mutSrc = liveSrc.replace("md(String(q.question || '').slice(0, 12000))", "md(String(q.question || '').slice(0, 260))");
-const mutFile = path.join(require('os').tmpdir(), 'rail-clip-mutant-' + process.pid + '.js');
-fs.writeFileSync(mutFile, mutSrc);
-const old = plain(render(mutFile));
-fs.rmSync(mutFile, { force: true });
-ok('mutation applied', mutSrc !== liveSrc);
-ok('RED CONTROL: a clipped card question loses its last word', !old.includes('END-OF-ASKCARD?'));
+// RED arm: clip the card question.
+const src = fs.readFileSync(path.join(root, 'media/rail.js'), 'utf8');
+const target = 'md(String(q.question || \'\').slice(0, 12000))';
+ok('mutant target present (the mutant can differ)', src.includes(target));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qfull-'));
+fs.writeFileSync(path.join(dir, 'rail.js'), src.replace(target, 'md(String(q.question || \'\').slice(0, 100))'));
+const mut = runPage(railPage({ after, js: path.join(dir, 'rail.js') }), 390, 700);
+ok('RED arm: a rail that clips the card question fails the first check', mut.ask === false);
 
-console.log(`\nRESULT: ${pass} passed, ${fail} failed`);
+console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

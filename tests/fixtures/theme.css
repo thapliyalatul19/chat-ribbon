@@ -1,0 +1,6 @@
+/* A fixed dark theme for the tests: the VS Code variables the panel reads. */
+:root { --vscode-font-family: Segoe UI, sans-serif; --vscode-font-size: 13px; --vscode-foreground: #ccc; --vscode-editor-background: #1e1e1e; --vscode-sideBar-background: #252526;
+  --vscode-widget-border: #454545; --vscode-button-background: #0e639c; --vscode-button-foreground: #fff; --vscode-button-secondaryBackground: #3a3d41; --vscode-button-secondaryForeground: #fff;
+  --vscode-input-background: #3c3c3c; --vscode-input-foreground: #ccc; --vscode-input-border: #555; --vscode-textLink-foreground: #3794ff;
+  --vscode-charts-green: #4ade80; --vscode-charts-orange: #fb923c; --vscode-charts-red: #f87171; --vscode-charts-yellow: #facc15; --vscode-errorForeground: #f87171; }
+html, body { background: #252526; }
