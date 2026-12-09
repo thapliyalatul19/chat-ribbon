@@ -2,19 +2,19 @@
 
 ## 0.3.0
 
-Chat Ribbon adds a side panel next to your Claude Code chat. It lists every prompt you sent with the first line of each reply, and pins the questions Claude asked you until you answer them. This is the first release under the name Chat Ribbon (earlier private builds were called House Panel).
+Chat Ribbon adds a timeline of your Claude Code chat to the VS Code sidebar: your prompts with the time and the first line of each reply, search, and the questions Claude is waiting on pinned at the top.
 
 - **Keyboard:** next, previous, first and last prompt and go to prompt number (`Alt+Shift` with Down, Up, Home, End, G). They work while a Claude Code chat or the Ribbon has focus.
 - **Search:** filter prompts by words in the prompt or reply, with highlight, "n of N", Enter and Shift+Enter to step.
 - **Time** on every prompt, and **Details** on each prompt: how long it took, how it ended, tools used, files edited.
-- **Chats waiting on you:** one list of every Claude Code chat on this computer whose last turn ended in a question to you.
-- **Answer delivered:** with the optional decision file, the view shows "Answer saved", then "Read by ...", or "not read yet".
+- **Chats waiting on you:** the Claude Code chats whose last turn ended in a question to you, and how long each has waited.
+- **Answer status:** with the optional decision file, the view shows "Answer saved", then "Read by ..." or "not read yet".
 - The header says how the chat was chosen (Following, Selected, Saved chat, or pick one), and empty states say what to do next.
-- Settings are now `chatRibbon.*`; the old `housePanel.*` names are still read.
 
 Scrolling the chat to the selected prompt is off by default. To turn it on, set `chatRibbon.scrollChatByPaste` to `true`; it works for a chat open in an editor tab.
 
 Privacy: no network requests. It reads the chat files Claude Code writes on your machine, sends no prompt and does not type into the chat's message box. The only file it changes is the optional decisions file, by adding one line per answer.
+
 ## 0.2.0
 
 - One scroll for the rail: no box inside a reply scrolls by itself. A long reply is shown whole; only a reply over about three screens is folded to two (Show more / Show less), and the fold clips, it never scrolls.

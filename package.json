@@ -1,7 +1,7 @@
 {
   "name": "chat-ribbon",
   "displayName": "Chat Ribbon for Claude Code",
-  "description": "Your prompts, responses and open decisions - one click away. Local-first. Unofficial; not affiliated with Anthropic.",
+  "description": "Search Claude Code chats, navigate prompts and track unanswered questions. Local only. Unofficial, not affiliated with Anthropic.",
   "version": "0.3.0",
   "publisher": "thapliyalatul19",
   "author": "Atul Thapliyal",

@@ -2,23 +2,26 @@
 
 **Never lose your place. Never miss a question.**
 
-Chat Ribbon is a side panel for VS Code that lists every prompt of your Claude Code chat, with the first line of each reply and the questions Claude is waiting on pinned at the top.
+Chat Ribbon adds a timeline of your Claude Code chat to the VS Code sidebar: your prompts with the time and the first line of each reply, search, and the questions Claude is waiting on pinned at the top.
 
-![Chat Ribbon in the side bar: prompts, one-line replies and a Waiting on you bar](images/hero.png)
+![Chat Ribbon beside your editor: prompts and replies, with the questions waiting for you pinned at the top](images/hero.png)
 
 _Sample data._
 
 ## Install
 
 1. Install the **Claude Code** extension for VS Code.
-2. Install Chat Ribbon from the Marketplace, or run **Extensions: Install from VSIX...** with the `.vsix` file from the GitHub release.
-3. Click the Chat Ribbon icon in the activity bar. It follows your Claude Code chat with no setup.
+2. Open Extensions, search for **Chat Ribbon for Claude Code** and click Install. (Or download the `.vsix` from the GitHub release and run **Extensions: Install from VSIX...**.)
+3. Open a Claude Code chat, or start a new one.
+4. Click the Chat Ribbon icon in the activity bar. Your prompts, replies and waiting questions appear with no setup.
+
+If the wrong chat shows, run **Chat Ribbon: Pick session** from the Command Palette.
 
 ## What you get
 
 ### Timeline of your prompts
 
-Every prompt with the time you sent it and the first line of Claude's reply. Click one, or step with the keyboard (`Alt+Shift+Down` and `Alt+Shift+Up`).
+Your prompts with the time you sent each one and the first line of Claude's reply. Click a prompt, or step with the keyboard (`Alt+Shift+Down` and `Alt+Shift+Up`). That selects the prompt in the Ribbon. To also scroll the Claude Code chat to it, turn on `chatRibbon.scrollChatByPaste`; it works when the chat is open in an editor tab and is off by default.
 
 ![The timeline: each prompt with its time and the first line of the reply](images/timeline.png)
 
@@ -26,7 +29,7 @@ Every prompt with the time you sent it and the first line of Claude's reply. Cli
 
 ### Search a long chat
 
-Type words to show only the prompts whose prompt or reply contains all of them. Words are highlighted, **Enter** goes to the next hit, **Escape** clears.
+Type words to show only the prompts whose prompt or reply contains all of them. Words are highlighted and a counter shows where you are. **Enter** goes to the next hit, **Shift+Enter** to the previous one, **Escape** clears.
 
 ![Search with highlighted words and a 1 of 2 counter](images/search.png)
 
@@ -34,25 +37,29 @@ Type words to show only the prompts whose prompt or reply contains all of them. 
 
 ### Details on every prompt
 
-Open a prompt to see how long the turn took, how it ended, the tools used and the files changed.
+Open **Details** under a reply to see how long the turn took, how it ended, the tools used and the files changed. **Copy message** and **Copy reply** copy the text.
 
 ![A prompt with its details open](images/details.png)
 
 ### Questions pinned until you answer
 
-A question from Claude Code's own menu is labelled **Answer requested**; a reply that ends in a question mark is labelled **Possible question**. Each stays at the top until you answer.
+A question from Claude Code's own menu is labelled **Answer requested**; a reply that ends in a question mark is labelled **Possible question**. Each stays at the top until you answer. This needs no setup and no decision file.
 
 ![A question from Claude, shown as its own card](images/question.png)
 
 ### Open decisions (optional)
 
-Keep questions that need your answer in a file and Chat Ribbon shows them one at a time, with option buttons (a star marks the recommended one), a box for your own answer and a **Send answer** button. Answering appends one line to the file and never edits an existing line. Setup: set `chatRibbon.decisionFile` to a JSON Lines file. Format: [docs/decision-file-format.md](docs/decision-file-format.md); sample: [examples/decisions.example.jsonl](examples/decisions.example.jsonl).
+Keep questions that need your answer in a file and Chat Ribbon shows them one at a time, with option buttons (a star marks the recommended one) and a box for your own answer.
+
+Click **Send answer** to save it: this appends one line to the file and never edits an existing line. The view then shows "Answer saved", and "Read by ..." once a program or person that uses the file adds its own `read` line (see the format below).
+
+Setup: set `chatRibbon.decisionFile` in your user settings to a JSON Lines file. Format: [docs/decision-file-format.md](docs/decision-file-format.md); sample: [examples/decisions.example.jsonl](examples/decisions.example.jsonl).
 
 ![Open decisions, one card at a time](images/decisions.png)
 
 ### Chats waiting on you
 
-One list of every Claude Code chat on this computer whose last turn ended in a question to you, with how long each has waited. Click a row of the open folder to open that chat.
+One list of the Claude Code chats whose last turn ended in a question to you, with how long each has waited. Chats older than 14 days are left out (`chatRibbon.waitingMaxAgeDays`). Click a row of the folder you have open to open that chat. A row from another folder copies the command that resumes it; paste it in a terminal opened in that folder.
 
 ![Chats waiting on you](images/waiting.png)
 
@@ -91,16 +98,16 @@ The header says which chat is shown: `Following` (chosen automatically from the 
 | `chatRibbon.followClear` | `true` | Join the chat before a `/clear` into one list. |
 | `chatRibbon.waitingAlert` | `false` | One notification when a chat starts waiting on you. |
 | `chatRibbon.waitingMaxAgeDays` | `14` | Older chats are not listed in Chats waiting on you. |
-| `chatRibbon.answerReadTimeoutMinutes` | `5` | Minutes to wait for a read line before "not read yet". |
+| `chatRibbon.answerReadTimeoutMinutes` | `5` | After you answer a decision, minutes to wait for a `read` line in the decision file (added by whoever consumes the answer) before the view says "not read yet". |
 | `chatRibbon.autoRevealDecisions` | `true` | Bring Open decisions into sight when a new question appears. |
-| `chatRibbon.keyboardShortcuts` | `true` | The five Alt+Shift keys. |
+| `chatRibbon.keyboardShortcuts` | `true` | Turns the five Alt+Shift keys on or off. |
 
 The settings that choose which files are read or written are taken only from your user or machine settings; a folder's `.vscode/settings.json` cannot change them.
 
 ## Troubleshooting
 
 - **The Ribbon is empty:** the message says why (Claude Code not installed, no chats found, projects folder unreadable, no chat for the open folder). Use **Pick session** for a chat of another folder.
-- **It follows the wrong chat:** matching works by tab title. Use **Pick session**. A side-bar chat has no tab title, so the newest chat is followed.
+- **It follows the wrong chat:** matching works by tab title. Use **Pick session**. A chat in the side bar has no tab title, so the newest chat is followed.
 - **Long chats:** the last 800 prompts and at most 8 MiB of text are shown; the header says "showing the last N".
 - **After a Claude Code update** matching can break until Chat Ribbon is updated.
 
