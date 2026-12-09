@@ -350,10 +350,10 @@ class RailProvider {
 <body>
 <header>
   <div class="top">
-    <div class="who"><span id="live" class="live"></span><div><div id="title"></div><div id="meta"></div></div></div>
+    <div class="who"><span id="live" class="live"></span><div class="whotext"><div id="title"></div><div id="meta"></div></div></div>
   </div>
   <div class="tools">
-    <select id="session" title="Session (newest first)"></select>
+    <span class="pick"><select id="session" title="Session (newest first)"></select><span class="pick-chevron" aria-hidden="true"></span></span>
     <input id="filter" type="search" placeholder="Search">
   </div>
 </header>

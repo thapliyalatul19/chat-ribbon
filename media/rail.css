@@ -19,7 +19,8 @@ header { position: sticky; top: 0; z-index: 3; margin: 0 -10px; padding: 10px 10
   background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--line); }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.who { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.who { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+.whotext { min-width: 0; flex: 1; }
 #title { font-weight: 600; font-size: 1.05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #meta { font-size: .82em; color: var(--muted); }
 .live { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent); animation: pulse 2.4s infinite; }
@@ -27,6 +28,10 @@ header { position: sticky; top: 0; z-index: 3; margin: 0 -10px; padding: 10px 10
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent); } 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
 .tools { display: flex; gap: 6px; margin-top: 8px; }
 select, input[type=search] { min-width: 0; flex: 1; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--line)); border-radius: 8px; padding: 4px 8px; font: inherit; font-size: .9em; outline: none; }
+/* the picker: its own chevron (CSS only), and room for it, so the text ends in an ellipsis before the chevron */
+.pick { position: relative; display: flex; flex: 1; min-width: 0; }
+.pick select { appearance: none; -webkit-appearance: none; width: 100%; padding-right: 26px; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.pick-chevron { position: absolute; right: 10px; top: 50%; width: 6px; height: 6px; margin-top: -5px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); pointer-events: none; opacity: .8; }
 select:focus, input[type=search]:focus { border-color: var(--vscode-focusBorder, var(--accent)); }
 button { font: inherit; cursor: pointer; }
 button.icon { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--vscode-foreground); font-size: 1.05em; transition: transform .3s, background .2s; }
