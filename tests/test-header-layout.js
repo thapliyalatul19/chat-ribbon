@@ -25,7 +25,7 @@ const STEPS = `(async function () { try {
   window.dispatchEvent(new MessageEvent('message', { data: ${JSON.stringify(msg)} })); await wait(); await wait();
   const doc = document.documentElement, t = document.getElementById('title'), s = document.getElementById('session');
   const res = { w: window.innerWidth };
-  res.titleText = t.textContent;
+  res.titleText = t.textContent; res.titleAttr = t.getAttribute('title');
   res.titleOverflows = t.scrollWidth > t.clientWidth + 1;
   res.titleEllipsis = getComputedStyle(t).textOverflow === 'ellipsis' && getComputedStyle(t).overflow !== 'visible' && getComputedStyle(t).whiteSpace === 'nowrap';
   res.titleFits = t.getBoundingClientRect().right <= document.getElementById('rail').getBoundingClientRect().right + 1;
@@ -47,6 +47,7 @@ for (const w of [300, 430, 600]) {
   console.log(`      ${w}px: ${JSON.stringify(o)}`);
   ok(`${w}px: title does not overflow its box and ends in an ellipsis`, o.titleEllipsis && o.titleFits, `box inside pane ${o.titleFits}`);
   ok(`${w}px: the title box stays inside the pane`, o.titleFits);
+  ok(`${w}px: hovering the title shows the full title`, o.titleAttr === TITLE && o.titleText === TITLE, `title attribute ${o.titleAttr}`);
   ok(`${w}px: the view is not wider than the pane`, !o.sideways, `scroll ${o.docScroll} client ${o.docClient} wide ${o.wide}`);
   ok(`${w}px: picker text stops left of the chevron and ends in an ellipsis`, o.chevLeft !== null && o.textRight <= o.chevLeft && o.pickEllipsis, `text right ${o.textRight} chevron left ${o.chevLeft}`);
 }

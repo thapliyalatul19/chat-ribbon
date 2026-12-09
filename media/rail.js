@@ -276,6 +276,7 @@
     const qCount = d.prompts.reduce((n, p) => n + p.questions.length, 0);
     const how = m.match || null, none = m.empty || null;
     setText($('title'), m.error ? 'Could not read the transcript' : how ? how.text : none ? none.head : (d.title || (m.file ? 'Untitled session' : 'No sessions')));
+    $('title').title = $('title').textContent;
     // When the header does not name the chat (a guess), say which one is on screen.
     const showing = how && (how.kind === 'ambiguous' || how.kind === 'nomatch') ? `showing ${esc(clip(d.title || 'Untitled session', 60))} · ` : '';
     const files = (d.files && d.files.length > 1 ? ` · ${d.files.length} files joined across /clear` : '') +
