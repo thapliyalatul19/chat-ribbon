@@ -1,4 +1,4 @@
-// REL12 (B4 navigation safety (no generic paste unless the destination is positively the targeted chat)): a blocker the independent re-check (SOL-RECHECK-RIBBON-20261208) found only partly fixed. Each case was run RED on cb13467 before its fix. Fixtures: invented names under the temp folder.
+// REL12 (B4 navigation safety (no generic paste unless the destination is positively the targeted chat)): a blocker the independent re-check found only partly fixed in the first safety round. Each case was run RED on cb13467 before its fix. Fixtures: invented names under the temp folder.
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path');
 const rail = require('../lib/rail');
