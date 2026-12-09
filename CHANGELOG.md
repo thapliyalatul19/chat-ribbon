@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- The Ribbon view shows the installed version.
+
 ## 0.3.0
 
 Chat Ribbon adds a timeline of your Claude Code chat to the VS Code sidebar: your prompts and Claude's replies with the time of each prompt, search, and the questions Claude is waiting on pinned at the top.

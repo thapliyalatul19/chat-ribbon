@@ -67,6 +67,9 @@ class RailProvider {
 
   resolveWebviewView(view) {
     this.view = view;
+    // The installed version, shown in grey beside the view title; read from the extension's own package file.
+    const pj = this.ctx && this.ctx.extension && this.ctx.extension.packageJSON;
+    if (pj && typeof pj.version === 'string' && pj.version) view.description = 'v' + pj.version;
     this.setHtml();
     view.webview.onDidReceiveMessage(m => this.onMessage(m));
     view.onDidDispose(() => { this.stop(); this.view = null; });
