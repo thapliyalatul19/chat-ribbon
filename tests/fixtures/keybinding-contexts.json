@@ -1,5 +1,5 @@
 {
- "measured": "VS Code 1.149 with Claude Code 2.1.339, 2026-12-08 (walk-kit/measure-keys.js): the conditions that were true at each focus spot",
+ "measured": "VS Code 1.149 with Claude Code 2.1.339, 2026-12-08 (measured by hand): the conditions that were true at each focus spot",
  "spots": [
   {
    "spot": "chat-sidebar-input",

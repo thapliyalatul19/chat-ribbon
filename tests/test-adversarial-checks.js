@@ -1,4 +1,4 @@
-// REL11: the adversarial checks of the independent review (file boundaries, message authorization, resume command, jump focus
+// The adversarial checks of an independent review (file boundaries, message authorization, resume command, jump focus
 // safety, size bounds) plus the repair items found in the same review and in the hand walk. Every case was run RED on
 // commit c63101f before its fix. Fixtures use invented names under the temp folder only.
 'use strict';
@@ -17,7 +17,7 @@ const ok = (what, cond, got) => { if (cond) { passed++; console.log('ok   ' + wh
 async function t(what, fn) { try { await fn(); } catch (e) { failed++; console.log('FAIL ' + what + '\n       threw ' + String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); } }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cr-rel11-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cr-adv-'));
 let n = 0;
 const MIN = 60000, MiB = 1048576;
 const iso = ms => new Date(ms).toISOString();

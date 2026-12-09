@@ -1,4 +1,4 @@
-// REL12 (B4 navigation safety (no generic paste unless the destination is positively the targeted chat)): a blocker the independent re-check found only partly fixed in the first safety round. Each case was run RED on cb13467 before its fix. Fixtures: invented names under the temp folder.
+// B4 navigation safety (no generic paste unless the destination is positively the targeted chat): a blocker an independent re-check found only partly fixed in the first safety round. Each case was run RED on the earlier code before its fix. Fixtures: invented names under the temp folder.
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path');
 const rail = require('../lib/rail');
@@ -12,7 +12,7 @@ let passed = 0, failed = 0;
 const ok = (what, cond, got) => { if (cond) { passed++; console.log('ok   ' + what); } else { failed++; console.log('FAIL ' + what + (got !== undefined ? '\n       got ' + JSON.stringify(got).slice(0, 300) : '')); } };
 async function t(what, fn) { try { await fn(); } catch (e) { failed++; console.log('FAIL ' + what + '\n       threw ' + String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); } }
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cr-rel12-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cr-'));
 const MIN = 60000, MiB = 1048576;
 const iso = ms => new Date(ms).toISOString();
 const U = (ms, text) => ({ type: 'user', timestamp: iso(ms), message: { role: 'user', content: text } });

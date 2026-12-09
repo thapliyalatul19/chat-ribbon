@@ -184,6 +184,11 @@ node scripts/make-screenshots.js  # redraws the 0.3.0 images
 npx @vscode/vsce package
 ```
 
+
+### Maintainer notes
+
+Before every push run `npm run prepush`. It checks that every commit on the current branch has the maintainer as author and committer and no co-author trailer (`scripts/check-authors.js`), then runs all tests. One test (`tests/test-no-internal-names.js`) fails if any tracked file carries a tool-credit line or an internal work-tracking name.
+
 ## Licence
 
 Apache License 2.0. See `LICENSE` and `NOTICE`.

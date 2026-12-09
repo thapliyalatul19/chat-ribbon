@@ -33,7 +33,7 @@ function start({ settings = {}, workspace, installed = [], chatTab = true, chatL
   const log = { commands: [], status: [], clipboard: [], info: [], external: [], contexts: {}, output: [], inputBox: [], quickPick: [] };
   const commands = new Map(), providers = new Map(), configListeners = [], tabListeners = [];
   const answers = { inputBox: undefined, quickPick: undefined, info: undefined };
-  const user = { 'chatRibbon.scrollChatByPaste': true, ...settings };   // the paste is off by default; the tests of the jump turn it on (test-rel12 tests the default)
+  const user = { 'chatRibbon.scrollChatByPaste': true, ...settings };   // the paste is off by default; the tests of the jump turn it on (the paste-target test covers the default)
   let clip = 'what was on the clipboard';
   const props = pkg.contributes.configuration.properties;
   const sub = () => ({ dispose() {} });

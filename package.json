@@ -30,7 +30,8 @@
   ],
   "main": "./extension.js",
   "scripts": {
-    "test": "node tests/test-rail.js && node tests/test-segments.js && node tests/test-title.js && node tests/test-question-full.js && node tests/test-decisionfile.js && node tests/test-rail-scroll.js && node tests/test-decisions-view.js && node tests/test-nav.js && node tests/test-details.js && node tests/test-panel-ui.js && node tests/test-waiting.js && node tests/test-waiting-view.js && node tests/test-delivery.js && node tests/test-config.js && node tests/test-wiring-host.js && node tests/test-wiring-page.js && node tests/test-keybindings.js && node tests/test-pinned-bar.js && node tests/test-release-items.js && node tests/test-rel11.js && node tests/test-rel12-b4.js && node tests/test-rel12-b1.js && node tests/test-rel12-b5.js && node tests/test-no-network.js && node scripts/check-credit.js"
+    "test": "node tests/test-rail.js && node tests/test-segments.js && node tests/test-title.js && node tests/test-question-full.js && node tests/test-decisionfile.js && node tests/test-rail-scroll.js && node tests/test-decisions-view.js && node tests/test-nav.js && node tests/test-details.js && node tests/test-panel-ui.js && node tests/test-waiting.js && node tests/test-waiting-view.js && node tests/test-delivery.js && node tests/test-config.js && node tests/test-wiring-host.js && node tests/test-wiring-page.js && node tests/test-keybindings.js && node tests/test-pinned-bar.js && node tests/test-release-items.js && node tests/test-adversarial-checks.js && node tests/test-paste-target.js && node tests/test-file-containment.js && node tests/test-read-bounds.js && node tests/test-no-network.js && node scripts/check-credit.js && node tests/test-no-internal-names.js",
+    "prepush": "node scripts/check-authors.js && npm test"
   },
   "activationEvents": [
     "onStartupFinished"

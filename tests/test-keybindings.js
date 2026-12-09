@@ -58,20 +58,20 @@ try { foreign = require('../lib/foreign-views'); } catch { /* the checks below t
 const ext = (id, views) => ({ id, packageJSON: { contributes: { views } } });
 const web = id => [{ type: 'webview', id }];
 const list = foreign.containers([
-  ext('walkkit.rel9-testbox', { rel9left: web('rel9.left'), rel9right: web('rel9.right') }),
+  ext('testbox.sidebars', { sidebarleft: web('sidebars.left'), sidebarright: web('sidebars.right') }),
   ext('some.tree', { explorer: [{ id: 'a.tree' }], treeOnly: [{ id: 'b.tree' }] }),
   ext('some.scmpage', { scm: web('c.page') }),
   ext('Anthropic.claude-code', { 'claude-sidebar-secondary': web('claudeVSCodeSidebarSecondary') }),
   ext('thapliyalatul19.chat-ribbon', { chatRibbon: web('chatRibbon.promptRail') }),
 ]);
 ok('containers with another extension\'s page are listed; trees, Claude Code and the ribbon are not',
-  JSON.stringify(list) === JSON.stringify(['workbench.view.extension.rel9left', 'workbench.view.extension.rel9right', 'workbench.view.scm']), JSON.stringify(list));
+  JSON.stringify(list) === JSON.stringify(['workbench.view.extension.sidebarleft', 'workbench.view.extension.sidebarright', 'workbench.view.scm']), JSON.stringify(list));
 const sets = { 'chatRibbon.foreignWebviews': list };
 const bare = spot('chat-sidebar-input').filter(x => !/^active(Viewlet|Auxiliary|Panel) /.test(x));
 for (const [label, extra] of [
-  ['left side bar', "activeViewlet == 'workbench.view.extension.rel9left'"],
-  ['right side bar', "activeAuxiliary == 'workbench.view.extension.rel9right'"],
-  ['panel', "activePanel == 'workbench.view.extension.rel9left'"],
+  ['left side bar', "activeViewlet == 'workbench.view.extension.sidebarleft'"],
+  ['right side bar', "activeAuxiliary == 'workbench.view.extension.sidebarright'"],
+  ['panel', "activePanel == 'workbench.view.extension.sidebarleft'"],
   ['Source Control view', "activeViewlet == 'workbench.view.scm'"],
 ]) ok(`text box of another extension's page, ${label}: keys are left alone`, !evaluate(when, bare.concat(extra), sets));
 for (const s of data.spots) ok(`${s.spot}, with another extension's page installed: unchanged`, evaluate(when, s.true, sets) === s.keysShouldFire);
