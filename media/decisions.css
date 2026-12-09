@@ -30,3 +30,6 @@ textarea { width: 100%; box-sizing: border-box; resize: vertical; background: va
 .deliv { font-size: .85em; opacity: .85; margin-top: 2px; }
 .deliv.late .unread, .lateline { color: var(--vscode-editorWarning-foreground, #cca700); opacity: 1; }
 .lateline { margin-top: 10px; font-size: .9em; }
+
+.group { font-size: .8em; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; opacity: .75; margin-bottom: 4px; }
+.dk { display: flex; gap: 6px; margin-top: 6px; }

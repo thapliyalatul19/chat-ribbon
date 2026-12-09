@@ -186,3 +186,5 @@ mark.hit { background: color-mix(in srgb, var(--warn) 45%, transparent); color: 
 .empty .ehead { font-weight: 600; margin-bottom: 6px; }
 .empty .etext { overflow-wrap: anywhere; margin-bottom: 8px; }
 .empty .enext { margin-top: 4px; }
+
+.lgroup { margin-top: 8px; font-size: .78em; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }

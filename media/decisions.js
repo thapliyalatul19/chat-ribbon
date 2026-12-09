@@ -38,10 +38,27 @@
     render();
   }
 
-  function card(d, n, total) {
+  // Which source a row comes from: the file's rows carry no source id; an add-on row carries its source id, and its asker
+  // reads "<label>" or "<label> · <asker>" (the host sends no label field of its own, so the label is read from there).
+  const groupKey = d => d.source || '';
+  const groupLabel = d => {
+    if (d.group) return String(d.group);
+    if (!d.source) return 'Decision file';
+    const a = String(d.asker || ''), i = a.indexOf(' · ');
+    return i > 0 ? a.slice(0, i) : (a || 'Add-on');
+  };
+  const askerText = (d, heading) => {
+    const a = String(d.asker || '');
+    if (!heading || !d.source) return a;
+    const pre = groupLabel(d);
+    return a === pre ? '' : (a.startsWith(pre + ' · ') ? a.slice(pre.length + 3) : a);
+  };
+
+  function card(d, n, total, heading) {
     const c = el('div', 'card');
+    if (heading) c.append(el('div', 'group', groupLabel(d)));
     const head = el('div', 'head');
-    head.append(el('span', 'qicon', '?'), el('span', 'asker', d.asker || 'A question for you'));
+    head.append(el('span', 'qicon', '?'), el('span', 'asker', askerText(d, heading) || 'A question for you'));
     if (d.asked_at) head.append(el('span', 'when', 'asked ' + when(d.asked_at)));
     c.append(head);
     c.append(el('div', 'question', d.question));
@@ -61,7 +78,18 @@
     ta.oninput = () => drafts.set(d.id, ta.value);
     const go = el('button', 'primary', 'Send answer'); go.disabled = busy;
     go.onclick = () => send(d.id, ta.value);
-    c.append(ta, go, el('div', 'note', notes.get(d.id) || ''));
+    c.append(ta, go);
+    if (d.canDrop === true || d.canKeep === true) {
+      const row = el('div', 'dk');
+      [['canDrop', 'drop', 'Drop'], ['canKeep', 'keep', 'Keep']].forEach(([flag, type, text]) => {
+        if (d[flag] !== true) return;
+        const b = el('button', 'btn ' + type, text); b.disabled = busy;
+        b.onclick = () => vscode.postMessage({ type, id: d.id });
+        row.append(b);
+      });
+      c.append(row);
+    }
+    c.append(el('div', 'note', notes.get(d.id) || ''));
     return c;
   }
 
@@ -95,7 +123,8 @@
       prev.onclick = () => { idx--; curId = data.open[idx].id; render(); };
       next.onclick = () => { idx++; curId = data.open[idx].id; render(); };
       nav.append(prev, el('span', 'count', `${idx + 1} of ${data.open.length}`), next);
-      sect.append(nav, card(data.open[idx], idx, data.open.length));
+      const heading = new Set(data.open.map(groupKey)).size >= 2;   // a heading only when two or more sources are shown
+      sect.append(nav, card(data.open[idx], idx, data.open.length, heading));
     }
     const late = data.done.filter(d => d.delivery && d.delivery.late).length;
     if (late) root.append(el('div', 'lateline', late === 1 ? '1 answer not read yet' : late + ' answers not read yet'));

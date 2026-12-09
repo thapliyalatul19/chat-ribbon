@@ -337,21 +337,43 @@
   }
 
   // ---- the pinned "Waiting on you" bar: open records of the decision file ----
+  // Source of a bar row: the file's rows carry no source id; an add-on row carries it (the label is read as in decisions.js).
+  const gKey = r => r.source || '';
+  const gLabel = r => {
+    if (r.group) return String(r.group);
+    if (!r.source) return 'Decision file';
+    const a = String(r.asker || ''), i = a.indexOf(' · ');
+    return i > 0 ? a.slice(0, i) : (a || 'Add-on');
+  };
+
+  // A row id of an add-on source holds NUL characters, which an HTML attribute cannot carry. Buttons name the row by its
+  // position in the list drawn (data-n); the id is read back from that list.
+  let ledgerRows = [];
+  const rowId = b => (b.dataset.n !== undefined && ledgerRows[+b.dataset.n] ? ledgerRows[+b.dataset.n].id : b.dataset.id);
+
   function renderLedger(L) {
     const el = $('ledger');
     const rows = L ? L.waiting : [];
+    ledgerRows = rows;
     let h = '';
     if (rows.length) {
       const cap = 3, shown = ledgerAll ? rows : rows.slice(0, cap);
+      const heads = new Set(rows.map(gKey)).size >= 2;   // source headings only when two or more sources are open
+      let prevG = null;
       h = `<div class="lhead"><span class="dot"></span>Waiting on you <span class="count">${rows.length}</span></div>` +
-        shown.map(r => {
+        shown.map((r) => {
+          const n = rows.indexOf(r);
+          const gh = heads && gKey(r) !== prevG ? `<div class="lgroup">${esc(gLabel(r))}</div>` : '';
+          prevG = gKey(r);
           const full = qfull.has(r.id), busy = sending.has(r.id), note = lnotes.get(r.id) || '';
           const blocks = r.blocks ? `<span class="lb"> · blocks: ${esc(r.blocks)}</span>` : '';
-          const btns = (r.options || []).map(o => `<button class="pill ans${o.recommended ? ' rec' : ''}" data-act="ans" data-id="${esc(r.id)}" data-k="${esc(o.key)}"${busy ? ' disabled' : ''}>${o.recommended ? '★ ' : ''}${esc(o.label)}</button>`).join('');
-          return `<div class="lrow" data-id="${esc(r.id)}"><div class="lline">` +
+          const btns = (r.options || []).map(o => `<button class="pill ans${o.recommended ? ' rec' : ''}" data-act="ans" data-n="${n}" data-id="${esc(r.id)}" data-k="${esc(o.key)}"${busy ? ' disabled' : ''}>${o.recommended ? '★ ' : ''}${esc(o.label)}</button>`).join('');
+          const dk = (r.canDrop === true ? `<button class="pill ans dk" data-act="dropd" data-n="${n}"${busy ? ' disabled' : ''}>Drop</button>` : '') +
+            (r.canKeep === true ? `<button class="pill ans dk" data-act="keepd" data-n="${n}"${busy ? ' disabled' : ''}>Keep</button>` : '');
+          return gh + `<div class="lrow" data-id="${esc(r.id)}"><div class="lline">` +
             `<span class="lq${full ? ' full' : ''}" data-act="lq" data-id="${esc(r.id)}" title="${esc(r.question)}">${esc(r.question)}${blocks}</span>` +
             `<span class="lage">${esc(r.ageText)}</span></div>` +
-            (btns ? `<div class="lbtns">${btns}</div>` : '<div class="lbtns dim">No buttons on this one: answer it in the Open decisions view.</div>') +
+            (btns || dk ? `<div class="lbtns">${btns}${dk}</div>` : '<div class="lbtns dim">No buttons on this one: answer it in the Open decisions view.</div>') +
             `<div class="lnote">${esc(note)}</div></div>`;
         }).join('') +
         (rows.length > cap ? `<button class="lmore" data-act="lmore">${ledgerAll ? 'Show fewer' : `Show ${rows.length - cap} more`}</button>` : '');
@@ -394,9 +416,14 @@
         return;
       }
       if (act === 'ans') {
-        sending.add(b.dataset.id); lnotes.set(b.dataset.id, 'Sending…');
-        vscode.postMessage({ type: 'answerDecision', id: b.dataset.id, text: b.dataset.k, dk: (last && last.ledger && last.ledger.dk) || '' });
+        const rid = rowId(b);
+        sending.add(rid); lnotes.set(rid, 'Sending…');
+        vscode.postMessage({ type: 'answerDecision', id: rid, text: b.dataset.k, dk: (last && last.ledger && last.ledger.dk) || '' });
         renderLedger(last && last.ledger || null);
+        return;
+      }
+      if (act === 'dropd' || act === 'keepd') {
+        vscode.postMessage({ type: act === 'dropd' ? 'dropDecision' : 'keepDecision', id: rowId(b) });
         return;
       }
       if (act === 'lq') { const id = b.dataset.id; qfull.has(id) ? qfull.delete(id) : qfull.add(id); ledgerHtml = ''; renderLedger(last && last.ledger || null); return; }
