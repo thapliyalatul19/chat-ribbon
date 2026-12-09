@@ -29,11 +29,11 @@ function fakeView(visible = true) {
 }
 
 // chatTab: false = the Claude Code chat is not in an editor tab (it is in a side bar, or closed).
-function start({ settings = {}, workspace, installed = [], chatTab = true } = {}) {
+function start({ settings = {}, workspace, installed = [], chatTab = true, chatLabel = '' } = {}) {
   const log = { commands: [], status: [], clipboard: [], info: [], external: [], contexts: {}, output: [], inputBox: [], quickPick: [] };
   const commands = new Map(), providers = new Map(), configListeners = [], tabListeners = [];
   const answers = { inputBox: undefined, quickPick: undefined, info: undefined };
-  const user = { ...settings };
+  const user = { 'chatRibbon.scrollChatByPaste': true, ...settings };   // the paste is off by default; the tests of the jump turn it on (test-rel12 tests the default)
   let clip = 'what was on the clipboard';
   const props = pkg.contributes.configuration.properties;
   const sub = () => ({ dispose() {} });
@@ -93,7 +93,7 @@ function start({ settings = {}, workspace, installed = [], chatTab = true } = {}
 
   const groups = vscode.window.tabGroups;
   groups.all = [groups.activeTabGroup];
-  if (chatTab) groups.activeTabGroup.activeTab = { label: '', input: new vscode.TabInputWebview('mainThreadWebview-claudeVSCodePanel') };
+  if (chatTab) groups.activeTabGroup.activeTab = { label: chatLabel, input: new vscode.TabInputWebview('mainThreadWebview-claudeVSCodePanel') };
 
   const ctx = { extensionUri: { fsPath: root }, subscriptions: [] };
   ext.activate(ctx);

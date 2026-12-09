@@ -54,7 +54,7 @@ class RailProvider {
     this.sids = new Map();       // opaque session id -> file, rebuilt from the sessions the host itself listed
     this.nav = new navhost.NavController({
       vscode,
-      jump: text => actions.jump(vscode, text, l => this.log(l), { expectLabel: this.expectedLabel() }),
+      jump: text => actions.jump(vscode, text, l => this.log(l), { expectLabel: this.expectedLabel(), allowPaste: cfg.getSetting(vscode, 'scrollChatByPaste') === true }),
       // A key can be pressed while the ribbon is closed or was never opened: read the chat now.
       getData: () => {
         if (!this.view || !this.view.visible) this.refresh(false, true);
@@ -171,7 +171,7 @@ class RailProvider {
     const tab = pinned ? null : (this.tabMatch || null);
     // Following "the newest" while another chat is being written too is a guess.
     const live = !pinned && !tab ? sessions.filter(s => now - s.mtime < state.LIVE_MS) : [];
-    const liveRivals = live.length > 1 && state.distinctChats(live).length > 1;
+    const liveRivals = live.length > 1 && state.distinctChats(live, projectsRoot()).length > 1;
     return state.headerState({ pinned, tab, liveRivals, mtime, now, title });
   }
 
@@ -326,7 +326,7 @@ class RailProvider {
         else if (m.q !== undefined) { if (!idx(m.q, (p.questions || []).length)) return; text = p.questions[m.q].question; }
         else text = p.text;
         try {
-          await actions.handle({ type: m.type, i: m.i, text: String(text == null ? '' : text) }, { vscode, log: l => this.log(l), post: x => this.view && this.view.webview.postMessage(x), expectLabel: this.expectedLabel() });
+          await actions.handle({ type: m.type, i: m.i, text: String(text == null ? '' : text) }, { vscode, log: l => this.log(l), post: x => this.view && this.view.webview.postMessage(x), expectLabel: this.expectedLabel(), allowPaste: cfg.getSetting(vscode, 'scrollChatByPaste') === true });
         } catch (e) { this.log(`action ${m.type} failed: ${e && e.name || 'error'}`); }
         return;
       }

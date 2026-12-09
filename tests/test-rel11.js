@@ -43,7 +43,7 @@ function world(chats) {
   }
   return { base, workspace, projects, outside, dir, files };
 }
-const start = (w, extra = {}) => fake.start({ workspace: w.workspace, installed: extra.installed, chatTab: extra.chatTab, settings: { 'chatRibbon.projectsDir': w.projects, ...(extra.settings || {}) } });
+const start = (w, extra = {}) => fake.start({ workspace: w.workspace, installed: extra.installed, chatTab: extra.chatTab, chatLabel: extra.chatLabel, settings: { 'chatRibbon.projectsDir': w.projects, ...(extra.settings || {}) } });
 const openRibbon = h => { const v = h.open('chatRibbon.promptRail'); return { v, last: () => v.last('data') }; };
 const sidOf = (m, file) => { const s = (m.sessions || []).find(x => x.file === file); return s && s.sid; };
 
@@ -164,32 +164,32 @@ function countReads(fn) {
     const pasted = h => h.log.commands.some(c => c.id === 'editor.action.clipboardPasteAction');
     let h = mk();
     h.commands.set('editor.action.webvieweditor.showFind', async () => { h.focusTab('Other file', 'some.other.webview'); });
-    let r = await actions.jump(h.vscode, 'needle one', () => {});
+    let r = await actions.jump(h.vscode, 'needle one', () => {}, { expectLabel: 'Chat X', allowPaste: true });
     ok('B4 the active tab changes after the find box opens: nothing is pasted', !pasted(h) && r.ok === false, { pasted: pasted(h), r });
     ok('B4 and the clipboard is put back', h.clipboardNow() === 'what was on the clipboard', h.clipboardNow());
     h.dispose();
 
     h = mk();
     h.commands.set('editor.action.webvieweditor.findNext', async () => { await h.vscode.env.clipboard.writeText('the user copied this meanwhile'); });
-    await actions.jump(h.vscode, 'needle two', () => {});
+    await actions.jump(h.vscode, 'needle two', () => {}, { expectLabel: 'Chat X', allowPaste: true });
     ok('B4 something the user copied meanwhile is not overwritten', h.clipboardNow() === 'the user copied this meanwhile', h.clipboardNow());
     h.dispose();
 
     h = mk();
     const order = [];
     for (const id of ['editor.action.webvieweditor.showFind', 'editor.action.webvieweditor.findPrevious']) h.commands.set(id, async () => { order.push(id.split('.').pop()); await sleep(30); });
-    await Promise.all([actions.jump(h.vscode, 'first needle', () => {}), actions.jump(h.vscode, 'second needle', () => {}), actions.jump(h.vscode, 'third needle', () => {})]);
+    await Promise.all([actions.jump(h.vscode, 'first needle', () => {}, { expectLabel: 'Chat X', allowPaste: true }), actions.jump(h.vscode, 'second needle', () => {}, { expectLabel: 'Chat X', allowPaste: true }), actions.jump(h.vscode, 'third needle', () => {}, { expectLabel: 'Chat X', allowPaste: true })]);
     const ok1 = order.every((x, i) => x === (i % 2 === 0 ? 'showFind' : 'findPrevious'));
     ok('B4 overlapping jumps run one at a time', ok1 && order.length >= 2 && order.length <= 6, order);
     ok('B4 and the clipboard ends as the user had it', h.clipboardNow() === 'what was on the clipboard', h.clipboardNow());
     h.dispose();
 
     h = mk();
-    r = await actions.jump(h.vscode, 'needle three', () => {}, { expectLabel: 'Some other chat title' });
+    r = await actions.jump(h.vscode, 'needle three', () => {}, { expectLabel: 'Some other chat title', allowPaste: true });
     ok('B4 a ribbon chat that is not the chat tab in front: nothing pasted', !pasted(h) && r.ok === false, r);
     h.dispose();
     h = mk();
-    r = await actions.jump(h.vscode, 'needle four', () => {}, { expectLabel: 'Chat X' });
+    r = await actions.jump(h.vscode, 'needle four', () => {}, { expectLabel: 'Chat X', allowPaste: true });
     ok('B4 the matching chat tab still works', pasted(h) && r.ok === true, r);
     h.dispose();
   });
@@ -350,7 +350,7 @@ function countReads(fn) {
   await t('pinned option click', async () => {
     const MENU = [{ type: 'tool_use', id: 'm1', name: 'AskUserQuestion', input: { questions: [{ question: 'Which port should the server use?', header: 'Port', options: [{ label: '80' }, { label: '8080' }] }] } }];
     const w = world([{ name: 'menu', title: 'Menu chat', records: [U(Date.now() - 4 * MIN, 'start the server'), A(Date.now() - 3 * MIN, MENU)] }]);
-    const h = start(w);
+    const h = start(w, { chatLabel: 'Menu chat' });
     const o = openRibbon(h);
     const msg = o.last();
     ok('pinned: the open question carries its own index', msg.data.open.length === 1 && msg.data.open[0].qi === 0, msg.data.open);
@@ -400,9 +400,10 @@ function countReads(fn) {
     mk('a', 60); mk('b', 50); mk('c', 40);
     const sc = new waiting.Scanner({ root: w.projects, now: Date.now, scanBytesMax: 300 * 1024, minIntervalMs: 0 });
     const r1 = sc.scan(true);
-    ok('budget: the first scan lists the newest chats and says one was not judged', r1.length === 2 && sc.incomplete === 1 && r1.every(r => !/with a\?/.test(r.question)), { rows: r1.map(r => r.question), incomplete: sc.incomplete });
-    const r2 = sc.scan(true);
-    ok('budget: the second scan picks up the one the first skipped', r2.length === 3 && sc.incomplete === 0, { rows: r2.length, incomplete: sc.incomplete });
+    ok('budget: the budget is hard, so the first scan judges only the newest chat and says two were not judged', r1.length === 1 && sc.incomplete === 2 && sc.stats.bytes <= 300 * 1024, { rows: r1.map(r => r.question), incomplete: sc.incomplete, bytes: sc.stats.bytes });
+    sc.scan(true);
+    const r3 = sc.scan(true);
+    ok('budget: the next scans pick up the ones skipped, newest first', r3.length === 3 && sc.incomplete === 0, { rows: r3.length, incomplete: sc.incomplete });
   });
 
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch { /* a watcher may still hold it */ }

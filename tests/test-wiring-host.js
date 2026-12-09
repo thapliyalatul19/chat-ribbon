@@ -16,7 +16,7 @@ function setup(opts = {}) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cr-wire-'));
   const workspace = path.join(tmp, 'ws'); fs.mkdirSync(workspace);
   const data = synthetic.build({ root: path.join(tmp, 'projects'), workspace });
-  const h = fake.start({ workspace, installed: opts.installed, chatTab: opts.chatTab, settings: { 'chatRibbon.projectsDir': data.root, 'chatRibbon.decisionFile': data.decisionFile, ...(opts.settings || {}) } });
+  const h = fake.start({ workspace, installed: opts.installed, chatTab: opts.chatTab, chatLabel: synthetic.TITLE, settings: { 'chatRibbon.projectsDir': data.root, 'chatRibbon.decisionFile': data.decisionFile, ...(opts.settings || {}) } });
   return { h, data, tmp };
 }
 const lines = f => fs.readFileSync(f, 'utf8').split('\n').filter(Boolean);
