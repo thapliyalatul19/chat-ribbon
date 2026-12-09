@@ -2,6 +2,8 @@
 
 ## 0.3.0
 
+- **Safety round before the first publication** (after an independent code review): every file read is a regular file inside the projects folder (links and junctions out of it are ignored), the page never names a file or text (opaque chat ids and row numbers only, every message checked), the copied resume command is only `claude --resume <id>` for a valid id, "Jump to in chat" runs one at a time, checks the targeted chat tab is still in front before it pastes and restores the clipboard only if it still holds its own text, and reads are bounded (last 24 MiB of a transcript and the last 800 prompts drawn, 8 MiB of the decision file, 4 MiB per file and 96 MiB per scan for the waiting list; the header says when it shows the last part). A bad record in a transcript is skipped instead of losing the chat; the same prompt sent twice is two prompts; a changed question with the same id is shown again; another extension's page no longer moves the ribbon; a change the file watcher missed is found; `waitingAlert`, `waitingMaxAgeDays` and `autoRevealDecisions` are user-only settings; new setting `chatRibbon.keyboardShortcuts`; "1 message"; the Open decisions view comes back after the decision file setting was emptied and set again; `followClear` applies at once. Duplicate-answer prevention is best effort between two windows. 616 checks.
+
 - **Renamed from House Panel to Chat Ribbon for Claude Code.** Settings are now `chatRibbon.*`; the old `housePanel.*` keys are still read (the new key wins when both are set). The main view is called Ribbon (was Prompt rail), commands start with "Chat Ribbon:", the assistant avatar in the sample pages is a neutral grey circle, and `answered_by` in an answered decision line is now `chat-ribbon`. New icon.
 - **Keyboard:** commands and default keys for next, previous, first and last prompt and go to prompt number (`Alt+Shift` with Down, Up, Home, End or G, only while a Claude Code chat, in an editor tab or a side bar, or the rail has focus). The rail selection moves and a chat in an editor tab scrolls to the prompt (a side-bar chat has no find box: nothing is typed there and the status bar says to open the chat in an editor tab); quick presses are queued. On a chat joined across `/clear` the rail selects older prompts but cannot scroll the chat to them.
 - **Search and time:** a search box that filters by words in the prompt or the reply, highlights them, shows "n of N", Enter / Shift+Enter step through hits, Escape clears. Every prompt shows when it was sent (time today, date and time before; tooltip has the full local date and time).
@@ -14,7 +16,7 @@
 - **Question labels:** "Answer requested" for a menu question, "Possible question" for a reply ending in a question mark.
 - **Waiting on you without a decision file:** the bar shows the questions found in the chat on screen (unchanged behaviour; the setting text and README now say so).
 - **Privacy:** the output log no longer records searched text or tab titles. `chatRibbon.projectsDir` and `chatRibbon.decisionFile` are read from user or machine settings only, never from a folder's settings.
-- Tests: 539 checks, each feature with a red arm, including tests that start the extension and fire every command and view; page checks at 390 and 1280 px; a no-network test of the source and of every page's content policy. New optional settings are listed in the README.
+- Tests: 539 checks (616 after the safety round), each feature with a red arm, including tests that start the extension and fire every command and view; page checks at 390 and 1280 px; a no-network test of the source and of every page's content policy. New optional settings are listed in the README.
 
 ## 0.2.0
 
@@ -26,4 +28,4 @@
 
 ## 0.1.0
 
-First public release. Prompt rail side panel for Claude Code sessions: your prompts, the first line of each reply and open questions pinned on top. Click an option on a pinned question to scroll the chat to it; "Jump to in chat" finds a message in the chat. No network access. Unofficial and not affiliated with Anthropic.
+First version. Prompt rail side panel for Claude Code sessions: your prompts, the first line of each reply and open questions pinned on top. Click an option on a pinned question to scroll the chat to it; "Jump to in chat" finds a message in the chat. No network access. Unofficial and not affiliated with Anthropic.

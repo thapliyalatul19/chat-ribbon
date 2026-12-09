@@ -71,6 +71,7 @@ ok('mutant target present (decision-signal.js)', sigSrc.includes(tgt));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dlv-'));
 fs.writeFileSync(path.join(dir, 'decision-signal.js'), sigSrc.replace(tgt, 'if (prevIds === null || prevIds === undefined) prevIds = new Set();'));
 fs.copyFileSync(path.join(root, 'lib', 'decisionfile.js'), path.join(dir, 'decisionfile.js'));
+fs.copyFileSync(path.join(root, 'lib', 'safefs.js'), path.join(dir, 'safefs.js'));
 fs.writeFileSync(path.join(dir, 'decision-reveal.js'), read(path.join(root, 'lib', 'decision-reveal.js')));
 const RM = require(path.join(dir, 'decision-reveal.js')).Reveal;
 { const f = path.join(dir, 'd.jsonl'); fs.writeFileSync(f, q('a')); let shown = 0;

@@ -58,14 +58,14 @@ const idf = path.join(tmp, 'id.jsonl');
 fs.writeFileSync(idf, '{"id":"3:1","question":"Odd id?","options":["Yes"]}\n');
 ok('a decision id like 3:1 can be answered', D.answer(idf, '3:1', 'Yes').saved);
 const railSrc = fs.readFileSync(path.join(__dirname, '..', 'media', 'rail.js'), 'utf8'), extSrc = fs.readFileSync(path.join(__dirname, '..', 'extension.js'), 'utf8');
-ok('the bar posts its own message type and the host routes it without an id-shape test', /type: 'answerDecision'/.test(railSrc) && /m\.type === 'answerDecision'/.test(extSrc) && !/\\d\+:\\d\+/.test(extSrc));
+ok('the bar posts its own message type and the host routes it without an id-shape test', /type: 'answerDecision'/.test(railSrc) && /case 'answerDecision'/.test(extSrc) && !/\\d\+:\\d\+/.test(extSrc));
 
 // ---- RED arm: a copy of the module without the "still open" check answers twice ----
 const srcText = fs.readFileSync(path.join(__dirname, '..', 'lib', 'decisionfile.js'), 'utf8');
 const guard = "if (rec.state !== 'open') return";
 ok('mutant target present (the mutant can differ)', srcText.includes(guard));
 const mutFile = path.join(tmp, 'mut-decisionfile.js');
-fs.writeFileSync(mutFile, srcText.replace(guard, "if (false) return"));
+fs.writeFileSync(mutFile, srcText.replace(guard, "if (false) return").replace("require('./safefs')", 'require(' + JSON.stringify(path.join(__dirname, '..', 'lib', 'safefs.js')) + ')'));
 const M = require(mutFile);
 const h = path.join(tmp, 'h.jsonl');
 fs.writeFileSync(h, '{"id":"r","question":"Once only?","options":["Yes","No"]}\n');
@@ -87,7 +87,7 @@ function activateWith(settingValue) {
   const noop = () => ({ dispose() {} });
   const vscode = {
     Uri: { joinPath: (b, ...p) => ({ fsPath: path.join(b.fsPath || b, ...p) }), file: p => ({ fsPath: p }) },
-    workspace: { getConfiguration: () => ({ get: k => (k === 'decisionFile' ? settingValue : k === 'followClear' ? true : '') }), onDidChangeConfiguration: noop, workspaceFolders: [] },
+    workspace: { getConfiguration: () => ({ get: k => (k === 'decisionFile' ? settingValue : k === 'followClear' ? true : ''), inspect: k => ({ globalValue: k === 'decisionFile' ? settingValue : undefined }) }), onDidChangeConfiguration: noop, workspaceFolders: [] },
     window: { registerWebviewViewProvider: noop, createOutputChannel: () => ({ appendLine() {} }), tabGroups: { onDidChangeTabs: noop, onDidChangeTabGroups: noop }, setStatusBarMessage() {}, showQuickPick() {} },
     commands: { executeCommand: (...a) => { calls.push(a); return Promise.resolve(); }, registerCommand: noop },
     TabInputWebview: function () {},
@@ -108,12 +108,12 @@ ok('a blank setting counts as unset', activateWith('   ').join() === 'false');
 
 // ---- DecisionsView: reads the file, posts it, writes the answer back ----
 {
-  const vscode = { Uri: { joinPath: (b, ...p) => ({ fsPath: path.join(b.fsPath || b, ...p) }), file: p => ({ fsPath: p }) }, workspace: { getConfiguration: () => ({ get: () => f }), onDidChangeConfiguration() {} }, window: {}, commands: {} };
+  const vscode = { Uri: { joinPath: (b, ...p) => ({ fsPath: path.join(b.fsPath || b, ...p) }), file: p => ({ fsPath: p }) }, workspace: { getConfiguration: () => ({ get: () => f, inspect: () => ({ globalValue: f }) }), onDidChangeConfiguration() {} }, window: {}, commands: {} };
   const orig = Module._load;
   Module._load = function (req, ...a) { return req === 'vscode' ? vscode : orig.call(this, req, ...a); };
   let ext; try { delete require.cache[require.resolve('../extension.js')]; ext = require('../extension.js'); } finally { Module._load = orig; }
   const k = path.join(tmp, 'v.jsonl'); fs.writeFileSync(k, example);
-  vscode.workspace.getConfiguration = () => ({ get: () => k });
+  vscode.workspace.getConfiguration = () => ({ get: () => k, inspect: () => ({ globalValue: k }) });
   const posted = [];
   const view = new ext.DecisionsView({ extensionUri: { fsPath: path.join(__dirname, '..') } });
   view.view = { visible: true, webview: { postMessage: m => posted.push(m) }, set badge(v) { this._b = v; }, get badge() { return this._b; } };

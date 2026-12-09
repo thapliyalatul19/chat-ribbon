@@ -2,7 +2,7 @@
 (function () {
   const vscode = acquireVsCodeApi();
   const root = document.getElementById('root');
-  let rows = [], note = '';
+  let rows = [], note = '', incomplete = 0;
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
   function render() {
@@ -16,12 +16,13 @@
       b.onclick = () => vscode.postMessage({ type: 'open', id: r.id });
       root.append(b);
     }
+    if (incomplete) root.append(el('div', 'note', incomplete + (incomplete === 1 ? ' chat was' : ' chats were') + ' not fully checked (too large to read within the limit).'));
     if (note) root.append(el('div', 'note', note));
   }
 
   window.addEventListener('message', e => {
     const m = e.data; if (!m) return;
-    if (m.type === 'data') { rows = m.rows || []; render(); }
+    if (m.type === 'data') { rows = m.rows || []; incomplete = Number(m.incomplete) || 0; render(); }
     if (m.type === 'note') { note = m.text || ''; render(); }
   });
   vscode.postMessage({ type: 'ready' });

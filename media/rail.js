@@ -69,7 +69,7 @@
   if (!$('newest')) { const nb = document.createElement('button'); nb.id = 'newest'; nb.hidden = true; nb.title = 'Scroll to the newest message'; nb.textContent = '↓ Newest'; document.body.appendChild(nb); }
   if (!$('ledger')) { const s = document.createElement('section'); s.id = 'ledger'; const ref = $('pins') || $('rail'); ref.parentNode.insertBefore(s, ref); }
 
-  $('session').onchange = e => vscode.postMessage({ type: 'pick', file: e.target.value || null });
+  $('session').onchange = e => vscode.postMessage({ type: 'pick', sid: e.target.value || '' });
   $('filter').value = filter;
   $('filter').oninput = e => { filter = e.target.value; save(); render(); };
   HP.ctx.filter = () => filter;
@@ -113,7 +113,7 @@
     const opts = [`<option value="">● Live — newest session</option>`];
     for (const s of m.sessions) {
       const label = `${s.title || 'Unnamed'} · ${dayLabel(s.mtime)} ${time(s.mtime)} · ${s.id.slice(0, 8)}`;
-      opts.push(`<option value="${esc(s.file)}"${m.pinned && s.file === m.file ? ' selected' : ''}>${esc(label)}</option>`);
+      opts.push(`<option value="${esc(s.sid)}"${m.pinned && s.file === m.file ? ' selected' : ''}>${esc(label)}</option>`);
     }
     return opts.join('');
   }
@@ -124,7 +124,7 @@
 
   function questionCard(q, p, pinned) {
     const open = q.answer == null;
-    const key = `${p.index}:${p.questions.indexOf(q)}`;
+    const key = `${p.index}:${q.qi !== undefined ? q.qi : p.questions.indexOf(q)}`;
     const pills = (q.options || []).map(o => {
       const picked = q.answer === o;
       return open
@@ -265,6 +265,8 @@
     return added;
   }
 
+  const mb = n => (n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : Math.round(n / 1048576) + ' MB');
+
   function render() {
     if (!last) return;
     const m = last, d = m.data || { prompts: [], open: [] }, L = m.ledger || null;
@@ -276,12 +278,15 @@
     setText($('title'), m.error ? 'Could not read the transcript' : how ? how.text : none ? none.head : (d.title || (m.file ? 'Untitled session' : 'No sessions')));
     // When the header does not name the chat (a guess), say which one is on screen.
     const showing = how && (how.kind === 'ambiguous' || how.kind === 'nomatch') ? `showing ${esc(clip(d.title || 'Untitled session', 60))} · ` : '';
-    const files = d.files && d.files.length > 1 ? ` · ${d.files.length} files joined across /clear` : '';
+    const files = (d.files && d.files.length > 1 ? ` · ${d.files.length} files joined across /clear` : '') +
+      (d.truncated ? ` · showing the last ${mb(d.truncated.read)} of ${mb(d.truncated.size)} (older messages are not read)` : '') +
+      (d.cutPrompts ? ` · showing the last ${d.cutPrompts.shown} of ${d.cutPrompts.total} prompts` : '');
+    const nMsg = d.prompts.length + (d.prompts.length === 1 ? ' message' : ' messages');
     // Header: with a decision file the count is its open records; without one it is the transcript's questions.
     const mh = m.error ? `<span class="err">${esc(m.error)}</span>`
       : !m.file ? (none ? '' : 'No sessions found for this workspace.')
-      : L ? `${showing}${d.prompts.length} messages · <span class="mw${L.waiting.length ? ' on' : ''}">${L.waiting.length} waiting on you</span>${files}`
-      : `${showing}${d.prompts.length} messages · ${qCount} question${qCount === 1 ? '' : 's'}${files}`;
+      : L ? `${showing}${nMsg} · <span class="mw${L.waiting.length ? ' on' : ''}">${L.waiting.length} waiting on you</span>${files}`
+      : `${showing}${nMsg} · ${qCount} question${qCount === 1 ? '' : 's'}${files}`;
     if (mh !== metaHtml) { metaHtml = mh; $('meta').innerHTML = mh; }
     setClass($('live'), m.pinned ? 'live off' : 'live');
     renderLedger(L);
@@ -299,9 +304,10 @@
 
     // The page, turn by turn.
     const rows = d.prompts.filter(matches);
-    const items = []; let prevPart = 0, prevDay = '';
+    const items = [], seen = new Set(); let prevPart = 0, prevDay = '';
     rows.forEach(p => {
-      let key = turnKey(p); while (items.some(x => x.key === key)) key += '+';
+      let key = turnKey(p); while (seen.has(key)) key += '+';
+      seen.add(key);
       items.push({ key, html: turnHtml(p, d, prevDay, prevPart) });
       prevPart = p.part; prevDay = dayKey(p.ts);
     });
@@ -381,13 +387,14 @@
       if (act === 'goto-q') {
         const key = b.dataset.key;
         setNote(key, 'Answer in the chat: its question box has the same options.');
-        vscode.postMessage({ type: 'jump', text: b.dataset.text });
+        const [pi, qi] = String(key).split(':').map(Number);
+        vscode.postMessage({ type: 'jump', i: pi, q: qi });
         b.classList.add('done'); setTimeout(() => b.classList.remove('done'), 900);
         return;
       }
       if (act === 'ans') {
         sending.add(b.dataset.id); lnotes.set(b.dataset.id, 'Sending…');
-        vscode.postMessage({ type: 'answerDecision', id: b.dataset.id, text: b.dataset.k });
+        vscode.postMessage({ type: 'answerDecision', id: b.dataset.id, text: b.dataset.k, dk: (last && last.ledger && last.ledger.dk) || '' });
         renderLedger(last && last.ledger || null);
         return;
       }
@@ -403,9 +410,9 @@
       }
       if (b.dataset.i !== undefined && last) {
         const p = last.data.prompts[+b.dataset.i];
-        if (act === 'copy-prompt') vscode.postMessage({ type: 'copy', text: p.text });
-        if (act === 'copy-reply') vscode.postMessage({ type: 'copy', text: p.reply });
-        if (act === 'jump') vscode.postMessage({ type: 'jump', i: p.index, text: p.text });
+        if (act === 'copy-prompt') vscode.postMessage({ type: 'copy', i: p.index, what: 'prompt' });
+        if (act === 'copy-reply') vscode.postMessage({ type: 'copy', i: p.index, what: 'reply' });
+        if (act === 'jump') vscode.postMessage({ type: 'jump', i: p.index });
         b.classList.add('done'); setTimeout(() => b.classList.remove('done'), 900);
       }
       return;

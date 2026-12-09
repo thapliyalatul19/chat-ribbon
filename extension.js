@@ -5,6 +5,8 @@ const vscode = require('vscode');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const crypto = require('crypto');
+const safefs = require('./lib/safefs');
 const rail = require('./lib/rail');
 const actions = require('./lib/actions');
 const cfg = require('./lib/config');
@@ -33,8 +35,9 @@ function decisionFile() {
 function projectScan() {
   const root = projectsRoot();
   const read = state.readProjects(root);
-  const want = (vscode.workspace.workspaceFolders || []).map(f => rail.projectDirName(f.uri.fsPath).toLowerCase());
-  const hit = read.names.filter(n => want.includes(n.toLowerCase()));
+  const want = (vscode.workspace.workspaceFolders || []).map(f => rail.projectDirName(f.uri.fsPath));
+  const same = (a, b) => (process.platform === 'win32' || process.platform === 'darwin' ? a.toLowerCase() === b.toLowerCase() : a === b);
+  const hit = read.names.filter(n => want.some(w => same(n, w)));
   return { root, error: read.error, unmatched: want.length > 0 && !hit.length, dirs: (hit.length ? hit : read.names).map(n => path.join(root, n)) };
 }
 function workspaceDirs() { return projectScan().dirs; }
@@ -47,9 +50,11 @@ class RailProvider {
     this.watcher = null;
     this.watchedFile = null;
     this.timer = null;
+    this.salt = crypto.randomBytes(8).toString('hex');
+    this.sids = new Map();       // opaque session id -> file, rebuilt from the sessions the host itself listed
     this.nav = new navhost.NavController({
       vscode,
-      jump: text => actions.jump(vscode, text, l => this.log(l)),
+      jump: text => actions.jump(vscode, text, l => this.log(l), { expectLabel: this.expectedLabel() }),
       // A key can be pressed while the ribbon is closed or was never opened: read the chat now.
       getData: () => {
         if (!this.view || !this.view.visible) this.refresh(false, true);
@@ -76,11 +81,21 @@ class RailProvider {
     if (this.watcher) { this.watcher.close(); this.watcher = null; }
     if (this.timer) { clearInterval(this.timer); this.timer = null; }
     if (this.dWatcher) { this.dWatcher.close(); this.dWatcher = null; }
+    clearTimeout(this.tw); clearTimeout(this.tdw);
+  }
+
+  // Forget everything chosen so far (the projects folder changed): no old path stays selected or watched.
+  resetSelection() {
+    this.pinned = null; this.focusFile = null; this.autoFile = null; this.tabMatch = null;
+    if (this.watcher) { this.watcher.close(); this.watcher = null; }
+    this.watchedFile = null; this.parsedSig = null; this.lookSig = null;
+    this.titles = new Map(); this.firsts = new Map(); this.sids = new Map();
+    clearTimeout(this.tw);
   }
 
   setHtml() {
     const root = this.ctx.extensionUri;
-    this.view.webview.options = { enableScripts: true, localResourceRoots: [root] };
+    this.view.webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(root, 'media')] };
     this.view.webview.html = this.html(this.view.webview, root);
   }
 
@@ -94,11 +109,11 @@ class RailProvider {
     // A tab label is a chat title, often made from a prompt: only its length is logged.
     this.log(`active webview tab: label ${label.length} chars, viewType="${tab.input.viewType}"`);
     if (!label) return;
-    const sessions = rail.listSessions(workspaceDirs(), 40);
-    const hits = state.distinctChats(rail.matchTabAll(label, sessions, s => [this.titleOf(s)]));
+    if (!chat) return;                        // another extension's page says nothing about which chat you are in
+    const sessions = rail.listSessions(workspaceDirs(), 40, projectsRoot());
+    const hits = state.distinctChats(rail.matchTabAll(label, sessions, s => [this.titleOf(s)]), projectsRoot());
     const was = this.tabMatch + '|' + this.focusFile;
     if (!hits.length) {
-      if (!chat) return;                      // another extension's page: says nothing about which chat you are in
       this.log('  no session has this tab title; staying on current');
       this.tabMatch = 'none';
     } else {
@@ -115,7 +130,7 @@ class RailProvider {
     const named = this.titleOf(s);
     if (named) return named;
     this.firsts = this.firsts || new Map();
-    if (!this.firsts.get(s.file)) this.firsts.set(s.file, rail.firstPrompt(s.file));   // a found first prompt never changes; retry while none
+    if (!this.firsts.get(s.file)) this.firsts.set(s.file, rail.firstPrompt(s.file, undefined, projectsRoot()));   // a found first prompt never changes; retry while none
     const fp = (this.firsts.get(s.file) || "").replace(/<\/?pasted_content[^>]*>/g, "").trim();
     return fp ? '“' + (fp.length > 40 ? fp.slice(0, 39) + '…' : fp) + '”' : null;
   }
@@ -123,19 +138,21 @@ class RailProvider {
   titleOf(s) {
     this.titles = this.titles || new Map();
     let c = this.titles.get(s.file);
-    if (!c || c.mtime !== s.mtime) { c = { mtime: s.mtime, title: rail.sessionTitle(s.file) }; this.titles.set(s.file, c); }
+    if (!c || c.mtime !== s.mtime) { c = { mtime: s.mtime, title: rail.sessionTitle(s.file, projectsRoot()) }; this.titles.set(s.file, c); }
     return c.title;
   }
 
   log(line) {
-    if (!this.out) this.out = vscode.window.createOutputChannel('Chat Ribbon');
+    if (!this.out) { this.out = vscode.window.createOutputChannel('Chat Ribbon'); if (this.ctx && this.ctx.subscriptions) this.ctx.subscriptions.push(this.out); }
     this.out.appendLine(`${new Date().toLocaleTimeString()} ${line}`);
   }
 
   currentFile(sessions, unmatched) {
-    if (this.pinned && fs.existsSync(this.pinned)) return this.pinned;
+    // A remembered file is used only while it is still a regular file inside the projects folder.
+    const ok = f => !!f && !!safefs.checkedFile(f, projectsRoot());
+    if (ok(this.pinned)) return this.pinned;
     // The chat tab you last focused wins over "newest", until a different tab is focused.
-    if (this.focusFile && fs.existsSync(this.focusFile)) return this.focusFile;
+    if (ok(this.focusFile)) return this.focusFile;
     // No chat of the open folder: another folder's newest chat is never followed by itself.
     if (!sessions.length || unmatched) return null;
     // Several windows write at once; switch away from the followed session only once it has
@@ -170,9 +187,10 @@ class RailProvider {
     if (this.watchedFile === file) return;
     if (this.watcher) this.watcher.close();
     this.watchedFile = file;
-    let t = null;
     try {
-      this.watcher = fs.watch(file, () => { clearTimeout(t); t = setTimeout(() => this.refresh(), 400); });
+      this.watcher = fs.watch(file, () => { clearTimeout(this.tw); this.tw = setTimeout(() => this.refresh(), 400); });
+      // A watcher that fails (the file was replaced or removed) is dropped; the next refresh makes a new one.
+      this.watcher.on('error', () => { try { this.watcher.close(); } catch { /* closed */ } this.watcher = null; this.watchedFile = null; });
     } catch { this.watcher = null; }
   }
 
@@ -181,15 +199,16 @@ class RailProvider {
     if (!this.view && !load) return;
     const t0 = Date.now();
     const scan = projectScan();
-    const sessions = rail.listSessions(scan.dirs, 40);
+    const sessions = rail.listSessions(scan.dirs, 40, scan.root);
     const file = this.currentFile(sessions, scan.unmatched);
     const look = this.look(scan, sessions, file);
     const same = !!this.lastMsg && this.lookSig === look.sig;
-    if (quiet && same && (file === this.watchedFile || !file)) return;
     // A transcript that did not change (size + mtime, same options) is not parsed again; the last parse is posted as is.
     let sig = null;
     try { const st = fs.statSync(file); sig = [file, st.size, st.mtimeMs, cfg.getSetting(vscode, 'followClear')].join('|'); } catch { sig = null; }
-    if (sig && sig === this.parsedSig && same && this.lastMsg.file === file) { this.applyDecisions(true); return; }
+    // The quiet 5-second look also compares size and time, so a change the file watcher missed is still found.
+    if (quiet && same && (file === this.watchedFile || !file) && (!sig || sig === this.parsedSig)) return;
+    if (sig && sig === this.parsedSig && same && this.lastMsg.file === file) { if (file) this.watch(file); this.applyDecisions(true); return; }
     this.parsedSig = sig;
     this.lookSig = look.sig;
     if (!file) { if (this.watcher) this.watcher.close(); this.watcher = null; this.watchedFile = null; }
@@ -198,12 +217,14 @@ class RailProvider {
     if (file) {
       try {
         const follow = cfg.getSetting(vscode, 'followClear');
-        data = follow ? rail.sitting(file) : { ...rail.parseFile(file), files: [file] };
+        data = rail.limitPrompts(follow ? rail.sitting(file, { root: scan.root }) : { ...rail.parseFile(file, { root: scan.root }), files: [file] });
       } catch (e) { error = String(e && e.message || e); }
       this.watch(file);
     }
     // Titles cost a whole-file read; titleOf re-reads only files that changed.
-    const list = sessions.map(s => ({ file: s.file, id: s.id, mtime: s.mtime, bytes: s.bytes, title: this.labelOf(s) }));
+    this.sids = new Map();
+    const sidOf = f => { const id = crypto.createHash('sha256').update(this.salt + '|' + f).digest('hex').slice(0, 16); this.sids.set(id, f); return id; };
+    const list = sessions.map(s => ({ file: s.file, sid: sidOf(s.file), id: s.id, mtime: s.mtime, bytes: s.bytes, title: this.labelOf(s) }));
     // The header shows the same label as the session list.
     const curS = file && (sessions.find(s => s.file === file) || { file, id: path.basename(file, '.jsonl') });
     if (curS && !data.title) data.title = this.labelOf(curS);
@@ -215,8 +236,10 @@ class RailProvider {
   watchDecisions() {
     const f = decisionFile();
     if (!f) return;
-    let t = null;
-    try { this.dWatcher = fs.watch(f, () => { clearTimeout(t); t = setTimeout(() => this.applyDecisions(), 400); }); } catch { this.dWatcher = null; }
+    try {
+      this.dWatcher = fs.watch(f, () => { clearTimeout(this.tdw); this.tdw = setTimeout(() => this.applyDecisions(), 400); });
+      this.dWatcher.on('error', () => { try { this.dWatcher.close(); } catch { /* closed */ } this.dWatcher = null; });
+    } catch { this.dWatcher = null; }
   }
 
   restartDecisionWatch() {
@@ -228,6 +251,7 @@ class RailProvider {
     if (!this.view || !this.lastMsg) return;
     const f = decisionFile();
     const bar = f ? decisionfile.buildBar(decisionfile.readFile(f).records, Date.now()) : null;
+    if (bar) bar.dk = decisionKey(f);
     const sig = decisionfile.signature(bar) + '|' + (f ? 1 : 0) + '|' + this.runningFlag();
     if (!force && sig === this.lastSig) return;
     this.lastSig = sig;
@@ -254,34 +278,73 @@ class RailProvider {
 
   // An answer typed or clicked in the rail's bar takes the same path as the Open decisions view.
   answerDecision(m) {
-    const out = decisionfile.answer(decisionFile(), String(m.id), m.text);
+    const f = decisionFile();
+    // The click names the decision file the buttons were drawn from; another file now means another list.
+    const out = m.dk !== undefined && m.dk !== decisionKey(f) ? { saved: false, message: 'The decision file setting changed: refresh the panel and answer again.' } : decisionfile.answer(f, m.id, m.text);
     if (this.view) this.view.webview.postMessage({ type: 'result', id: m.id, saved: out.saved, sentAt: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), message: out.message });
     this.applyDecisions(true);
     shared.decisions && shared.decisions.refresh();
   }
 
-  async onMessage(m) {
-    if (m.type === 'ready') return this.refresh();
-    if (m.type === 'refresh') return this.refresh();
-    if (m.type === 'navKey' && Object.values(navhost.COMMANDS).some(([op]) => op === m.op)) return this.nav.run(m.op);
-    if (m.type === 'navSelect') return this.nav.select(m.index, this.lastMsg && this.lastMsg.file);
-    // An answer click in the Waiting on you bar has its own message type, so any decision id (even one shaped like 3:1) is accepted.
-    if (m.type === 'answerDecision' && m.id != null && m.text != null && String(m.id) !== '') return this.answerDecision(m);
-    if (m.type === 'pick') { this.pinned = m.file || null; this.tabMatch = null; this.focusFile = null; this.watchedFile = null; return this.refresh(); }
-    // Everything else (copy, option clicks) lives in lib/actions.js.
-    try {
-      await actions.handle(m, { vscode, log: l => this.log(l), post: x => this.view && this.view.webview.postMessage(x) });
-    } catch (e) { this.log(`action ${m.type} failed: ${e && e.name || 'error'}`); }
+  // The page's prompt rows, as the host last sent them (a message is answered from these, never from text the page supplies).
+  promptRows() { return this.lastMsg && this.lastMsg.data && Array.isArray(this.lastMsg.data.prompts) ? this.lastMsg.data.prompts : []; }
+
+  // The title the ribbon's chat carries, for the check that the chat tab in front is that chat.
+  expectedLabel() {
+    const m = this.lastMsg;
+    if (!m || !m.file) return null;
+    let mtime = 0;
+    try { mtime = fs.statSync(m.file).mtimeMs; } catch { return null; }
+    return this.titleOf({ file: m.file, mtime }) || null;
   }
+
+  // Every message from the page is checked for type and shape; ids and indexes must name rows the host sent.
+  async onMessage(m) {
+    if (!m || typeof m !== 'object' || typeof m.type !== 'string') return;
+    const idx = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
+    const rows = this.promptRows();
+    switch (m.type) {
+      case 'ready': case 'refresh': return this.refresh();
+      case 'navKey': return typeof m.op === 'string' && Object.values(navhost.COMMANDS).some(([op]) => op === m.op) ? this.nav.run(m.op) : undefined;
+      case 'navSelect': return idx(m.index, rows.length) ? this.nav.select(m.index, this.lastMsg.file) : undefined;
+      // An answer click in the Waiting on you bar has its own message type, so any decision id (even one shaped like 3:1) is accepted.
+      case 'answerDecision':
+        return typeof m.id === 'string' && m.id !== '' && m.id.length <= 300 && typeof m.text === 'string' && m.text.length <= 12000 && (m.dk === undefined || typeof m.dk === 'string')
+          ? this.answerDecision(m) : undefined;
+      // The page names a chat by the opaque id the host gave it; '' = follow the newest chat. Never a path.
+      case 'pick': {
+        if (m.sid === '' || m.sid === null) return this.pickFile(null);
+        const file = typeof m.sid === 'string' ? this.sids.get(m.sid) : undefined;
+        if (!file) { this.log('pick ignored: unknown session id'); return; }
+        return this.pickFile(file);
+      }
+      case 'copy': case 'jump': {
+        if (!idx(m.i, rows.length)) return;
+        const p = rows[m.i];
+        let text;
+        if (m.type === 'copy') { if (m.what !== 'prompt' && m.what !== 'reply') return; text = m.what === 'prompt' ? p.text : p.reply; }
+        else if (m.q !== undefined) { if (!idx(m.q, (p.questions || []).length)) return; text = p.questions[m.q].question; }
+        else text = p.text;
+        try {
+          await actions.handle({ type: m.type, i: m.i, text: String(text == null ? '' : text) }, { vscode, log: l => this.log(l), post: x => this.view && this.view.webview.postMessage(x), expectLabel: this.expectedLabel() });
+        } catch (e) { this.log(`action ${m.type} failed: ${e && e.name || 'error'}`); }
+        return;
+      }
+      default: return;
+    }
+  }
+
+  // Pin a chat (file = one the host listed) or follow the newest again (null).
+  pickFile(file) { this.pinned = file || null; this.tabMatch = null; this.focusFile = null; this.watchedFile = null; return this.refresh(); }
 
   html(webview, root) {
     const media = vscode.Uri.joinPath(root, 'media');
     const script = n => webview.asWebviewUri(vscode.Uri.joinPath(media, n));
     const js = script('rail.js');
     const css = webview.asWebviewUri(vscode.Uri.joinPath(media, 'rail.css'));
-    const nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const nonce = crypto.randomBytes(16).toString('hex');
     return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="${css}"><title>Ribbon</title></head>
 <body>
@@ -310,32 +373,37 @@ class RailProvider {
 const shared = { decisions: null, reveal: null };
 
 class DecisionsView {
-  constructor(ctx) { this.ctx = ctx; this.view = null; this.timer = null; this.watcher = null; this.watched = null; }
+  constructor(ctx) { this.ctx = ctx; this.view = null; this.timer = null; this.watcher = null; this.watched = null; this.tw = null; }
 
   resolveWebviewView(view) {
     this.view = view;
     const w = view.webview, media = vscode.Uri.joinPath(this.ctx.extensionUri, 'media');
-    w.options = { enableScripts: true, localResourceRoots: [this.ctx.extensionUri] };
-    const nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    w.options = { enableScripts: true, localResourceRoots: [media] };
+    const nonce = crypto.randomBytes(16).toString('hex');
     w.html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${w.cspSource}; script-src 'nonce-${nonce}';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${w.cspSource}; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="${w.asWebviewUri(vscode.Uri.joinPath(media, 'decisions.css'))}"><title>Open decisions</title></head>
 <body><div id="root"></div><script nonce="${nonce}" src="${w.asWebviewUri(vscode.Uri.joinPath(media, 'decisions.js'))}"></script></body></html>`;
     w.onDidReceiveMessage(m => this.onMessage(m));
-    view.onDidDispose(() => this.stop());
+    // A removed view (the setting was emptied) must not be kept: the reveal then asks VS Code to bring the view back.
+    view.onDidDispose(() => { this.stop(); if (this.view === view) this.view = null; });
     view.onDidChangeVisibility(() => { if (view.visible) this.refresh(); });
     this.timer = setInterval(() => this.refresh(), 5000);
   }
 
-  stop() { if (this.timer) clearInterval(this.timer); this.timer = null; if (this.watcher) this.watcher.close(); this.watcher = null; this.watched = null; }
+  stop() { if (this.timer) clearInterval(this.timer); this.timer = null; if (this.watcher) this.watcher.close(); this.watcher = null; this.watched = null; clearTimeout(this.tw); }
 
   watch(f) {
     if (this.watched === f) return;
     if (this.watcher) this.watcher.close();
     this.watcher = null; this.watched = f;
-    let t = null;
-    if (f) try { this.watcher = fs.watch(f, () => { clearTimeout(t); t = setTimeout(() => this.refresh(), 400); }); } catch { this.watcher = null; }
+    if (f) {
+      try {
+        this.watcher = fs.watch(f, () => { clearTimeout(this.tw); this.tw = setTimeout(() => this.refresh(), 400); });
+        this.watcher.on('error', () => { try { this.watcher.close(); } catch { /* closed */ } this.watcher = null; this.watched = null; });
+      } catch { this.watcher = null; }
+    }
   }
 
   refresh() {
@@ -347,19 +415,25 @@ class DecisionsView {
     this.view.badge = open.length ? { value: open.length, tooltip: open.length + ' open question(s)' } : undefined;
     const now = Date.now(), tmo = cfg.getSetting(vscode, 'answerReadTimeoutMinutes');
     const done = decisionfile.doneList(r.records).map(d => ({ ...d, delivery: signal.deliveryOf(d, now, tmo) }));
-    if (this.view.visible) this.view.webview.postMessage({ type: 'data', file: f, error: r.error, open, done });
+    if (this.view.visible) this.view.webview.postMessage({ type: 'data', file: f, dk: decisionKey(f), truncated: r.truncated, error: r.error, open, done });
     if (shared.reveal) shared.reveal.check();
   }
 
   onMessage(m) {
+    if (!m || typeof m !== 'object') return;
     if (m.type === 'ready') return this.refresh();
     if (m.type !== 'answer') return;
-    const out = decisionfile.answer(decisionFile(), String(m.id), m.text);
-    this.view.webview.postMessage({ type: 'result', id: m.id, saved: out.saved, message: out.message });
+    if (typeof m.id !== 'string' || !m.id || m.id.length > 300 || typeof m.text !== 'string' || m.text.length > 12000) return;
+    const f = decisionFile();
+    const out = m.dk !== undefined && m.dk !== decisionKey(f) ? { saved: false, message: 'The decision file setting changed: refresh the panel and answer again.' } : decisionfile.answer(f, m.id, m.text);
+    if (this.view) this.view.webview.postMessage({ type: 'result', id: m.id, saved: out.saved, message: out.message });
     this.refresh();
     shared.rail && shared.rail.applyDecisions(true);
   }
 }
+
+// An opaque key of the decision file the buttons were drawn from (the path itself never goes to the page).
+function decisionKey(f) { return f ? crypto.createHash('sha256').update('decision|' + f).digest('hex').slice(0, 12) : ''; }
 
 function setDecisionContext() {
   void vscode.commands.executeCommand('setContext', 'chatRibbon.hasDecisionFile', !!decisionFile());
@@ -379,6 +453,11 @@ function activate(ctx) {
   ctx.subscriptions.push(
     vscode.window.registerWebviewViewProvider('chatRibbon.waiting', waitingView, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.workspace.onDidChangeConfiguration(e => { if (cfg.affects(e, 'waitingAlert') && cfg.getSetting(vscode, 'waitingAlert') === true) waitingView.start(); }),
+    // A new projects folder: nothing chosen from the old one stays selected, watched or cached. The followClear setting applies at once.
+    vscode.workspace.onDidChangeConfiguration(e => {
+      if (cfg.affects(e, 'projectsDir')) { provider.resetSelection(); provider.refresh(); waitingView.refresh(true, true); }
+      else if (cfg.affects(e, 'followClear')) { provider.parsedSig = null; provider.refresh(); }
+    }),
     { dispose: () => waitingView.stop() },
     vscode.window.registerWebviewViewProvider('chatRibbon.decisions', decisions, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.workspace.onDidChangeConfiguration(e => { if (cfg.affects(e, 'decisionFile')) { setDecisionContext(); provider.restartDecisionWatch(); provider.applyDecisions(true); decisions.refresh(); } }),
@@ -389,12 +468,12 @@ function activate(ctx) {
     vscode.window.tabGroups.onDidChangeTabGroups(() => provider.onActiveTab()),
     vscode.commands.registerCommand('chatRibbon.refresh', () => provider.refresh()),
     vscode.commands.registerCommand('chatRibbon.pickSession', async () => {
-      const s = rail.listSessions(workspaceDirs(), 40);
+      const s = rail.listSessions(workspaceDirs(), 40, projectsRoot());
       const pick = await vscode.window.showQuickPick(
         [{ label: 'Newest session (follow)', file: null }].concat(s.map(x => ({
-          label: rail.sessionTitle(x.file) || x.id.slice(0, 8),
+          label: rail.sessionTitle(x.file, projectsRoot()) || x.id.slice(0, 8),
           description: new Date(x.mtime).toLocaleString() + ' · ' + Math.round(x.bytes / 1024) + ' KB', file: x.file }))));
-      if (pick) provider.onMessage({ type: 'pick', file: pick.file });
+      if (pick) provider.pickFile(pick.file);
     }),
     { dispose: () => provider.stop() });
   navhost.register(vscode, provider.nav, ctx.subscriptions);

@@ -43,6 +43,7 @@ function world(chats, { openFolder = true } = {}) {
 const start = (w, extra = {}) => fake.start({ workspace: w.workspace, installed: extra.installed, settings: { 'chatRibbon.projectsDir': w.projects, ...(extra.settings || {}) } });
 const open = h => { const v = h.open('chatRibbon.promptRail'); return { v, last: () => v.last('data') }; };
 const head = m => m && m.match && m.match.text;
+const sidOf = (m, f) => { const x = (m.sessions || []).find(y => y.file === f); return x && x.sid; };
 
 // What the real ribbon page draws for a posted message.
 function draw(msg) {
@@ -104,7 +105,7 @@ const page = (what, msg, check) => { if (!browser) return console.log('SKIPPED (
     const e = o.last().empty;
     ok('empty: the next step names Pick session and the editor tab', /Chat Ribbon: Pick session/.test(e.next[0]) && /editor tab to jump/.test(e.next[1]), e);
     ok('empty: another folder\'s chat is still listed for picking', o.last().sessions.length === 1);
-    o.v.receive({ type: 'pick', file: w.files.x });
+    o.v.receive({ type: 'pick', sid: sidOf(o.last(), w.files.x) });
     ok('empty: picking it shows it as "Selected: Elsewhere"', head(o.last()) === 'Selected: Elsewhere' && o.last().empty === null, o.last().match);
     h.dispose();
     const nf = world([{ name: 'x', folder: 'other', title: 'Elsewhere' }], { openFolder: false });
@@ -125,7 +126,7 @@ const page = (what, msg, check) => { if (!browser) return console.log('SKIPPED (
     page('header: the page names the chat still on screen', o.last(), r => r.title === 'No chat matches - pick one' && r.meta.startsWith('showing Beta'));
     h.focusTab('Preview of notes', 'mainThreadWebview-markdown.preview');
     ok('header: another extension\'s page changes nothing', head(o.last()) === 'No chat matches - pick one');
-    o.v.receive({ type: 'pick', file: w.files.a });
+    o.v.receive({ type: 'pick', sid: sidOf(o.last(), w.files.a) });
     ok('header: a picked chat is "Selected: <title>"', head(o.last()) === 'Selected: Alpha', o.last().match);
     h.dispose();
 
@@ -153,7 +154,7 @@ const page = (what, msg, check) => { if (!browser) return console.log('SKIPPED (
     const old = world([{ name: 'a', title: 'Last week', ageMin: 3000 }]);
     const h5 = start(old); const o5 = open(h5);
     ok('header: a chat nobody has written for a long time is "Saved chat: <title>"', head(o5.last()) === 'Saved chat: Last week', o5.last().match);
-    o5.v.receive({ type: 'pick', file: old.files.a });
+    o5.v.receive({ type: 'pick', sid: sidOf(o5.last(), old.files.a) });
     ok('header: and so is picking it', head(o5.last()) === 'Saved chat: Last week');
     h5.dispose();
     ok('header: 29 minutes is still followed, 31 is saved', [29, 31].map(m => state.headerState({ mtime: 0, now: m * MIN, title: 'x' }).kind).join() === 'following,saved');
@@ -166,10 +167,10 @@ const page = (what, msg, check) => { if (!browser) return console.log('SKIPPED (
     h.focusTab(secret + ' title'); h.focusTab(secret + ' unknown');
     h.focusTab(secret + ' title');
     await o.v.receive({ type: 'jump', i: 0, text: secret + ' please fix it' });
-    await o.v.receive({ type: 'jump', text: secret + ' question?' });
+    await o.v.receive({ type: 'jump', i: 0, q: 0 });
     await h.run('chatRibbon.nextPrompt'); await h.providers.get('chatRibbon.promptRail').nav.idle();
     h.vscode.commands.executeCommand = async () => { throw new Error('failed on ' + secret); };
-    await o.v.receive({ type: 'jump', text: secret + ' again' });
+    await o.v.receive({ type: 'jump', i: 0 });
     ok('log: the search was really run', h.log.clipboard.includes(secret + ' please fix it') && h.log.output.some(l => /jump: searched \d+ chars/.test(l)), h.log.output);
     ok('log: no searched, prompt or title text in the output log', !h.log.output.some(l => l.includes(secret)), h.log.output.filter(l => l.includes(secret)));
     h.dispose();
@@ -206,7 +207,7 @@ const page = (what, msg, check) => { if (!browser) return console.log('SKIPPED (
       h.focusTab(data.title);
       for (const c of pkg.contributes.commands) await h.run(c.command);
       await h.providers.get('chatRibbon.promptRail').nav.idle();
-      o.v.receive({ type: 'pick', file: data.files.part2 });
+      o.v.receive({ type: 'pick', sid: sidOf(o.last(), data.files.part2) });
       d.receive({ type: 'answer', id: 'walk-2', text: 'Blue' });
       h.dispose();
     } finally { for (const f of names) fs[f] = orig[f]; }

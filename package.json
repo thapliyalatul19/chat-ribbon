@@ -30,7 +30,7 @@
   ],
   "main": "./extension.js",
   "scripts": {
-    "test": "node tests/test-rail.js && node tests/test-segments.js && node tests/test-title.js && node tests/test-question-full.js && node tests/test-decisionfile.js && node tests/test-rail-scroll.js && node tests/test-decisions-view.js && node tests/test-nav.js && node tests/test-details.js && node tests/test-panel-ui.js && node tests/test-waiting.js && node tests/test-waiting-view.js && node tests/test-delivery.js && node tests/test-config.js && node tests/test-wiring-host.js && node tests/test-wiring-page.js && node tests/test-keybindings.js && node tests/test-pinned-bar.js && node tests/test-release-items.js && node tests/test-no-network.js && node scripts/check-credit.js"
+    "test": "node tests/test-rail.js && node tests/test-segments.js && node tests/test-title.js && node tests/test-question-full.js && node tests/test-decisionfile.js && node tests/test-rail-scroll.js && node tests/test-decisions-view.js && node tests/test-nav.js && node tests/test-details.js && node tests/test-panel-ui.js && node tests/test-waiting.js && node tests/test-waiting-view.js && node tests/test-delivery.js && node tests/test-config.js && node tests/test-wiring-host.js && node tests/test-wiring-page.js && node tests/test-keybindings.js && node tests/test-pinned-bar.js && node tests/test-release-items.js && node tests/test-rel11.js && node tests/test-no-network.js && node scripts/check-credit.js"
   },
   "activationEvents": [
     "onStartupFinished"
@@ -118,13 +118,15 @@
         "chatRibbon.waitingAlert": {
           "type": "boolean",
           "default": false,
-          "description": "Show one notification when a Claude Code chat starts waiting on you (its last turn ended in a question). Off by default. Never plays a sound."
+          "description": "Show one notification when a Claude Code chat starts waiting on you (its last turn ended in a question). Off by default. Never plays a sound. Read only from your user or machine settings, never from a folder's settings.",
+          "scope": "machine"
         },
         "chatRibbon.waitingMaxAgeDays": {
           "type": "number",
           "default": 14,
           "minimum": 1,
-          "description": "Chats whose transcript was last written more than this many days ago are not listed in Chats waiting on you."
+          "description": "Chats whose transcript was last written more than this many days ago are not listed in Chats waiting on you. Read only from your user or machine settings, never from a folder's settings.",
+          "scope": "machine"
         },
         "chatRibbon.answerReadTimeoutMinutes": {
           "type": "number",
@@ -135,7 +137,13 @@
         "chatRibbon.autoRevealDecisions": {
           "type": "boolean",
           "default": true,
-          "description": "Bring the Open decisions view into sight (without taking keyboard focus) when a new open question appears in the decision file."
+          "description": "Bring the Open decisions view into sight (without taking keyboard focus) when a new open question appears in the decision file. Read only from your user or machine settings, never from a folder's settings.",
+          "scope": "machine"
+        },
+        "chatRibbon.keyboardShortcuts": {
+          "type": "boolean",
+          "default": true,
+          "description": "The five Alt+Shift keys (next, previous, first, last prompt, go to number) work when a Claude Code chat or the Ribbon has focus. Turn off to remove them; the commands stay in the Command Palette."
         },
         "housePanel.projectsDir": {
           "type": "string",
@@ -163,17 +171,19 @@
         "housePanel.waitingAlert": {
           "type": "boolean",
           "default": false,
-          "description": "Show one notification when a Claude Code chat starts waiting on you (its last turn ended in a question). Off by default. Never plays a sound.",
+          "description": "Show one notification when a Claude Code chat starts waiting on you (its last turn ended in a question). Off by default. Never plays a sound. Read only from your user or machine settings, never from a folder's settings.",
           "deprecationMessage": "Renamed to chatRibbon.waitingAlert. The old key is still read when the new one is not set.",
-          "markdownDeprecationMessage": "Renamed to `chatRibbon.waitingAlert`. The old key is still read when the new one is not set."
+          "markdownDeprecationMessage": "Renamed to `chatRibbon.waitingAlert`. The old key is still read when the new one is not set.",
+          "scope": "machine"
         },
         "housePanel.waitingMaxAgeDays": {
           "type": "number",
           "default": 14,
           "minimum": 1,
-          "description": "Chats whose transcript was last written more than this many days ago are not listed in Chats waiting on you.",
+          "description": "Chats whose transcript was last written more than this many days ago are not listed in Chats waiting on you. Read only from your user or machine settings, never from a folder's settings.",
           "deprecationMessage": "Renamed to chatRibbon.waitingMaxAgeDays. The old key is still read when the new one is not set.",
-          "markdownDeprecationMessage": "Renamed to `chatRibbon.waitingMaxAgeDays`. The old key is still read when the new one is not set."
+          "markdownDeprecationMessage": "Renamed to `chatRibbon.waitingMaxAgeDays`. The old key is still read when the new one is not set.",
+          "scope": "machine"
         },
         "housePanel.answerReadTimeoutMinutes": {
           "type": "number",
@@ -186,9 +196,10 @@
         "housePanel.autoRevealDecisions": {
           "type": "boolean",
           "default": true,
-          "description": "Bring the Open decisions view into sight (without taking keyboard focus) when a new open question appears in the decision file.",
+          "description": "Bring the Open decisions view into sight (without taking keyboard focus) when a new open question appears in the decision file. Read only from your user or machine settings, never from a folder's settings.",
           "deprecationMessage": "Renamed to chatRibbon.autoRevealDecisions. The old key is still read when the new one is not set.",
-          "markdownDeprecationMessage": "Renamed to `chatRibbon.autoRevealDecisions`. The old key is still read when the new one is not set."
+          "markdownDeprecationMessage": "Renamed to `chatRibbon.autoRevealDecisions`. The old key is still read when the new one is not set.",
+          "scope": "machine"
         }
       }
     },
@@ -196,27 +207,27 @@
       {
         "command": "chatRibbon.nextPrompt",
         "key": "alt+shift+down",
-        "when": "focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && activeViewlet not in chatRibbon.foreignWebviews && activeAuxiliary not in chatRibbon.foreignWebviews && activePanel not in chatRibbon.foreignWebviews && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible))))"
+        "when": "config.chatRibbon.keyboardShortcuts && (focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && activeViewlet not in chatRibbon.foreignWebviews && activeAuxiliary not in chatRibbon.foreignWebviews && activePanel not in chatRibbon.foreignWebviews && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible)))))"
       },
       {
         "command": "chatRibbon.previousPrompt",
         "key": "alt+shift+up",
-        "when": "focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && activeViewlet not in chatRibbon.foreignWebviews && activeAuxiliary not in chatRibbon.foreignWebviews && activePanel not in chatRibbon.foreignWebviews && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible))))"
+        "when": "config.chatRibbon.keyboardShortcuts && (focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && activeViewlet not in chatRibbon.foreignWebviews && activeAuxiliary not in chatRibbon.foreignWebviews && activePanel not in chatRibbon.foreignWebviews && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible)))))"
       },
       {
         "command": "chatRibbon.firstPrompt",
         "key": "alt+shift+home",
-        "when": "focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && activeViewlet not in chatRibbon.foreignWebviews && activeAuxiliary not in chatRibbon.foreignWebviews && activePanel not in chatRibbon.foreignWebviews && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible))))"
+        "when": "config.chatRibbon.keyboardShortcuts && (focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && activeViewlet not in chatRibbon.foreignWebviews && activeAuxiliary not in chatRibbon.foreignWebviews && activePanel not in chatRibbon.foreignWebviews && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible)))))"
       },
       {
         "command": "chatRibbon.lastPrompt",
         "key": "alt+shift+end",
-        "when": "focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && activeViewlet not in chatRibbon.foreignWebviews && activeAuxiliary not in chatRibbon.foreignWebviews && activePanel not in chatRibbon.foreignWebviews && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible))))"
+        "when": "config.chatRibbon.keyboardShortcuts && (focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && activeViewlet not in chatRibbon.foreignWebviews && activeAuxiliary not in chatRibbon.foreignWebviews && activePanel not in chatRibbon.foreignWebviews && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible)))))"
       },
       {
         "command": "chatRibbon.goToPrompt",
         "key": "alt+shift+g",
-        "when": "focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && activeViewlet not in chatRibbon.foreignWebviews && activeAuxiliary not in chatRibbon.foreignWebviews && activePanel not in chatRibbon.foreignWebviews && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible))))"
+        "when": "config.chatRibbon.keyboardShortcuts && (focusedView == 'chatRibbon.promptRail' || focusedView == 'claudeVSCodeSidebar' || focusedView == 'claudeVSCodeSidebarSecondary' || (activeWebviewPanelId == 'claudeVSCodePanel' && webviewFindWidgetFocused) || (!editorFocus && !inputFocus && !terminalFocus && !panelFocus && !sideBarFocus && !focusedView && ((activeWebviewPanelId == 'claudeVSCodePanel' && editorAreaFocus) || (!editorAreaFocus && activeViewlet not in chatRibbon.foreignWebviews && activeAuxiliary not in chatRibbon.foreignWebviews && activePanel not in chatRibbon.foreignWebviews && (view.claudeVSCodeSidebar.visible || view.claudeVSCodeSidebarSecondary.visible)))))"
       }
     ]
   },

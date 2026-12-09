@@ -3,7 +3,7 @@
 (function () {
   const vscode = acquireVsCodeApi();
   const root = document.getElementById('root');
-  let data = { open: [], done: [], error: null, file: '' };
+  let data = { open: [], done: [], error: null, file: '', dk: '', truncated: null };
   let idx = 0;
   let curId = null;
   const notes = new Map();   // decision id -> the result of the last answer click
@@ -34,7 +34,7 @@
     const t = String(text || '').trim();
     if (!t || sending.has(id)) return;
     sending.add(id); notes.set(id, 'Saving…');
-    vscode.postMessage({ type: 'answer', id, text: t });
+    vscode.postMessage({ type: 'answer', id, text: t, dk: data.dk || '' });
     render();
   }
 
@@ -82,6 +82,7 @@
     sect.append(el('summary', null, `Open decisions (${data.open.length})`));
     sect.addEventListener('toggle', () => { sectOpen = sect.open; });
     root.append(sect);
+    if (data.truncated) root.append(el('div', 'empty', 'The decision file is large: showing its last ' + Math.round(data.truncated.read / 1048576) + ' MB.'));
     if (!data.open.length) sect.append(el('div', 'empty', data.file ? 'Nothing is waiting on you.' : 'No decision file is set.'));
     else {
       // Stay on the same decision when the list changes; fall back to the nearest index.
@@ -119,7 +120,7 @@
       const key = JSON.stringify(m);
       if (key === lastKey) return;
       lastKey = key;
-      data = { open: m.open || [], done: m.done || [], error: m.error || null, file: m.file || '' };
+      data = { open: m.open || [], done: m.done || [], error: m.error || null, file: m.file || '', dk: m.dk || '', truncated: m.truncated || null };
       const ids = new Set(data.open.map(d => d.id));
       if (data.open.some(d => !prevIds.has(d.id))) sectOpen = true;    // a new question: open the section
       if (!data.open.length) sectOpen = false;                          // the last one was answered: collapse it

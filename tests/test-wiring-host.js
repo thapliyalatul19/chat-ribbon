@@ -134,7 +134,8 @@ async function navCase(s, command, want) {
   });
   await t('the session list in the ribbon (pick message) switches the chat', s => {
     const { v } = ribbon(s, null);
-    v.receive({ type: 'pick', file: s.data.files.part1 });
+    v.receive({ type: 'ready' });
+    v.receive({ type: 'pick', sid: v.last('data').sessions.find(x => x.file === s.data.files.part1).sid });
     ok(v.last('data').file === s.data.files.part1, 'not switched');
   });
   await t('focusing a Claude chat tab by title makes the ribbon follow it', s => {
@@ -149,8 +150,8 @@ async function navCase(s, command, want) {
     const { v, prompts } = ribbon(s, null);
     await v.receive({ type: 'jump', i: 40, text: prompts[40].text });
     ok(jumped(s.h, prompts[40].text), 'no jump');
-    await v.receive({ type: 'copy', text: 'copied words' });
-    eq(s.h.clipboardNow(), 'copied words', 'clipboard');
+    await v.receive({ type: 'copy', i: 40, what: 'prompt' });
+    eq(s.h.clipboardNow(), prompts[40].text, 'clipboard');
   });
   // A side-bar chat has no find box: a paste there would land in the message box. Nothing may be pasted.
   const pasted = h => h.log.commands.some(c => /clipboardPasteAction|showFind|claude-vscode\.focus/.test(c.id));
@@ -174,6 +175,7 @@ async function navCase(s, command, want) {
     const chat = { viewColumn: 2, activeTab: g.activeTabGroup.activeTab };
     g.activeTabGroup.activeTab = { label: 'a.js', input: {} };
     g.all = [g.activeTabGroup, chat];
+    s.h.commands.set('workbench.action.focusSecondEditorGroup', () => { g.activeTabGroup = chat; });   // VS Code moves the focus to that group
     await v.receive({ type: 'jump', i: 40, text: prompts[40].text });
     const ids = s.h.log.commands.map(c => c.id);
     ok(ids.indexOf('workbench.action.focusSecondEditorGroup') >= 0 && ids.indexOf('workbench.action.focusSecondEditorGroup') < ids.indexOf('editor.action.webvieweditor.showFind'), ids.join(' '));

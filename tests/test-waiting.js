@@ -46,6 +46,7 @@ const src = fs.readFileSync(path.join(__dirname, '..', 'lib', 'waiting.js'), 'ut
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wait-'));
 const t1 = "kind = 'user'; continue;";
 ok('mutant target present (waiting.js)', src.includes(t1));
+fs.copyFileSync(path.join(__dirname, '..', 'lib', 'safefs.js'), path.join(tmp, 'safefs.js'));
 fs.writeFileSync(path.join(tmp, 'waiting.js'), src.replace(t1, 'continue;'));
 const Wm = require(path.join(tmp, 'waiting.js'));
 ok('RED arm: an analyser that ignores the user turn after a question still reports "waiting" (the not-waiting check fails)',
@@ -70,7 +71,7 @@ let sc = mk(); let rows = sc.scan(true);
 ok('lists exactly the two waiting chats (not the finished one, the sub-agent file or the 40-day-old one)', rows.length === 2, JSON.stringify(rows.map(r => r.id)));
 ok('longest wait first; each row has project folder, question and the time it started waiting', rows[0].project === 'posix-proj' && rows[1].project === 'invented-app' && rows[1].since === NOW - 6e5 && rows[0].question === 'Which port?', JSON.stringify(rows.map(r => [r.project, r.question])));
 ok('waited text', W.waitedText(NOW - 6e5, NOW) === '10 min' && W.waitedText(NOW - 3.6e6, NOW) === '1 h' && W.waitedText(NOW, NOW) === 'just now' && W.waitedText(NOW - 3 * 864e5, NOW) === '3 d');
-ok('resume command carries the folder and the id (Windows and POSIX)', W.resumeCommand(rows[1]).startsWith('cd /d "C:\\Work\\invented-app" && claude --resume aaaa') && W.resumeCommand(rows[0]).startsWith('cd "/home/you/posix-proj" && claude --resume bbbb'), W.resumeCommand(rows[1]));
+ok('resume command is only the claude command with the session id (no folder, no shell syntax)', W.resumeCommand(rows[1]) === 'claude --resume ' + rows[1].id && W.resumeCommand(rows[0]) === 'claude --resume ' + rows[0].id && !/cd |&&/.test(W.resumeCommand(rows[1])), W.resumeCommand(rows[1]));
 const reads1 = sc.stats.reads; sc.scan(true);
 ok('a file that did not change (size + mtime) is not read again', sc.stats.reads === reads1, sc.stats.reads + ' vs ' + reads1);
 const ret = sc.scan(false);
@@ -120,7 +121,7 @@ fs.writeFileSync(path.join(tmp, 'waiting-timing.json'), JSON.stringify({ files: 
 function rig(settings, hasExt) {
   const log = { msgs: [], opened: [], clip: [], posted: [] };
   const vscode = {
-    workspace: { getConfiguration: () => ({ get: k => settings[k] }) },
+    workspace: { getConfiguration: () => ({ get: k => settings[k], inspect: k => ({ globalValue: settings[k] }) }) },
     window: { showInformationMessage: async (m, ...b) => { log.msgs.push(m); return undefined; } },
     env: { openExternal: async u => { log.opened.push(String(u)); return true; }, clipboard: { writeText: async t => { log.clip.push(t); } } },
     extensions: { getExtension: id => (hasExt && id === 'anthropic.claude-code' ? {} : undefined) },

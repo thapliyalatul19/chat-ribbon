@@ -28,6 +28,7 @@ function evaluate(expr, names, sets = {}) {
     }
     if (tokens[i] === '==') { i++; return have.has(`${t} == ${tokens[i++]}`); }
     // the fixtures record "!focusedView" when no view is focused; any other bare name is true only when it was measured
+    if (/^config./.test(t)) return true;                       // a setting the extension reads: on by default
     if (t === 'focusedView') return !have.has('!focusedView');
     return have.has(t);
   };

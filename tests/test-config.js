@@ -32,9 +32,9 @@ ok('an unrelated change is not', !cfg.affects(ev(['chatRibbon.followClear']), 'd
 const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
 const props = pkg.contributes.configuration.properties;
 const newKeys = Object.keys(props).filter(k => k.startsWith('chatRibbon.'));
-ok('there are 7 chatRibbon settings', newKeys.length === 7, newKeys.length);
-ok('each has a housePanel twin with the same default and a "renamed" message', newKeys.every(k => { const o = props[k.replace('chatRibbon.', 'housePanel.')]; return o && o.default === props[k].default && /Renamed to/.test(o.deprecationMessage || ''); }));
-ok('no other housePanel keys', Object.keys(props).length === newKeys.length * 2);
+ok('there are 8 chatRibbon settings', newKeys.length === 8, newKeys.length);
+ok('each but the new keyboardShortcuts has a housePanel twin with the same default and a "renamed" message', newKeys.filter(k => k !== 'chatRibbon.keyboardShortcuts').every(k => { const o = props[k.replace('chatRibbon.', 'housePanel.')]; return o && o.default === props[k].default && /Renamed to/.test(o.deprecationMessage || ''); }));
+ok('no other housePanel keys', Object.keys(props).length === newKeys.length * 2 - 1);
 
 // RED arms.
 const reader = { ignoresOld: (v, k) => v.workspace.getConfiguration('chatRibbon').get(k),

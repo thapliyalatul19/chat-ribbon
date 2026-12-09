@@ -86,7 +86,7 @@ ok('criterion 3: 2 MB transcript parses in <= 2000 ms', ms <= 2000 && bigR.promp
 // ---- red controls (mutants) ---------------------------------------------------------------
 function mutant(name, find, repl, target) {
   const src = fs.readFileSync(SRC, 'utf8');
-  const mut = src.replace(find, repl).replace("require('./details')", 'require(' + JSON.stringify(path.join(__dirname, '..', 'lib', 'details.js')) + ')');
+  const mut = src.replace(find, repl).replace("require('./details')", 'require(' + JSON.stringify(path.join(__dirname, '..', 'lib', 'details.js')) + ')').replace("require('./safefs')", 'require(' + JSON.stringify(path.join(__dirname, '..', 'lib', 'safefs.js')) + ')');
   if (mut === src) return ok(`red control ${name}: mutation applied`, false, 'pattern not found');
   const f = path.join(tmp, `rail-${name}.js`);
   fs.writeFileSync(f, mut);
