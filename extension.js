@@ -18,6 +18,7 @@ const foreignViews = require('./lib/foreign-views');
 const signal = require('./lib/decision-signal');
 const state = require('./lib/session-state');
 const { Reveal } = require('./lib/decision-reveal');
+const addons = require('./lib/api');
 
 function projectsRoot() {
   const c = cfg.getSetting(vscode, 'projectsDir');
@@ -60,7 +61,7 @@ class RailProvider {
         if (!this.view || !this.view.visible) this.refresh(false, true);
         return this.lastMsg && this.lastMsg.data ? { file: this.lastMsg.file, prompts: this.lastMsg.data.prompts } : null;
       },
-      postSelect: (index, file) => { if (this.view) this.view.webview.postMessage({ type: 'select', index, file }); },
+      postSelect: (index, file) => { if (this.view) this.view.webview.postMessage({ type: 'select', index, file }); shared.events.select(path.basename(file || '', '.jsonl'), index); },
       log: l => this.log(l),
     });
   }
@@ -253,13 +254,17 @@ class RailProvider {
   applyDecisions(force) {
     if (!this.view || !this.lastMsg) return;
     const f = decisionFile();
-    const bar = f ? decisionfile.buildBar(decisionfile.readFile(f).records, Date.now()) : null;
+    shared.hub.poll();
+    // The bar lists the open rows of the decisions file and of every add-on source (the file is the built-in source).
+    const bar = f || shared.hub.has() ? decisionfile.buildBar(shared.hub.openRows(), Date.now(), true) : null;
     if (bar) bar.dk = decisionKey(f);
     const sig = decisionfile.signature(bar) + '|' + (f ? 1 : 0) + '|' + this.runningFlag();
     if (!force && sig === this.lastSig) return;
     this.lastSig = sig;
     this.lastMsg = { ...this.lastMsg, ledger: bar };
-    this.view.webview.postMessage(this.presented());
+    const shown = this.presented();
+    this.view.webview.postMessage(shown);
+    if (shown.file && shown.data && shown.data.prompts) shared.events.render(path.basename(shown.file, '.jsonl'), shown.data.prompts.length, bar ? bar.waiting.length : 0);
   }
 
   // The message as the webview gets it: details decided now (a turn that stopped being written is no longer "running"),
@@ -281,12 +286,20 @@ class RailProvider {
 
   // An answer typed or clicked in the rail's bar takes the same path as the Open decisions view.
   answerDecision(m) {
-    const f = decisionFile();
-    // The click names the decision file the buttons were drawn from; another file now means another list.
-    const out = m.dk !== undefined && m.dk !== decisionKey(f) ? { saved: false, message: 'The decision file setting changed: refresh the panel and answer again.' } : decisionfile.answer(f, m.id, m.text);
-    if (this.view) this.view.webview.postMessage({ type: 'result', id: m.id, saved: out.saved, sentAt: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), message: out.message });
-    this.applyDecisions(true);
-    shared.decisions && shared.decisions.refresh();
+    routeAnswer(m, out => {
+      if (this.view) this.view.webview.postMessage({ type: 'result', id: m.id, saved: out.saved, sentAt: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), message: out.message });
+      this.applyDecisions(true);
+      shared.decisions && shared.decisions.refresh();
+    });
+  }
+
+  // Drop / Keep on a row of an add-on source (the buttons exist only for sources that have those functions).
+  actDecision(what, m) {
+    shared.hub.act(what, m.id).then(r => {
+      if (r.message && this.view) this.view.webview.postMessage({ type: 'result', id: m.id, saved: false, message: r.message });
+      this.applyDecisions(true);
+      shared.decisions && shared.decisions.refresh();
+    });
   }
 
   // The page's prompt rows, as the host last sent them (a message is answered from these, never from text the page supplies).
@@ -309,12 +322,17 @@ class RailProvider {
     switch (m.type) {
       case 'ready': case 'refresh': return this.refresh();
       case 'navKey': return typeof m.op === 'string' && Object.values(navhost.COMMANDS).some(([op]) => op === m.op) ? this.nav.run(m.op) : undefined;
-      case 'navSelect': return idx(m.index, rows.length) ? this.nav.select(m.index, this.lastMsg.file) : undefined;
+      case 'navSelect':
+        if (!idx(m.index, rows.length)) return undefined;
+        this.nav.select(m.index, this.lastMsg.file);
+        return shared.events.select(path.basename(this.lastMsg.file || '', '.jsonl'), m.index);
       // An answer click in the Waiting on you bar has its own message type, so any decision id (even one shaped like 3:1) is accepted.
       case 'answerDecision':
         return typeof m.id === 'string' && m.id !== '' && m.id.length <= 300 && typeof m.text === 'string' && m.text.length <= 12000 && (m.dk === undefined || typeof m.dk === 'string')
           ? this.answerDecision(m) : undefined;
       // The page names a chat by the opaque id the host gave it; '' = follow the newest chat. Never a path.
+      case 'dropDecision': case 'keepDecision':
+        return typeof m.id === 'string' && m.id !== '' && m.id.length <= 300 ? this.actDecision(m.type === 'dropDecision' ? 'drop' : 'keep', m) : undefined;
       case 'pick': {
         if (m.sid === '' || m.sid === null) return this.pickFile(null);
         const file = typeof m.sid === 'string' ? this.sids.get(m.sid) : undefined;
@@ -373,7 +391,27 @@ class RailProvider {
 }
 
 // ---- Open decisions view: one card at a time from the decision file. Hidden until chatRibbon.decisionFile names a file. ----
-const shared = { decisions: null, reveal: null };
+const noEvents = { render() {}, select() {}, answer() {} };
+// The decisions file is the built-in source 'file' of the hub; add-ons register more through the public API (lib/api.js).
+function makeHub(onChange, log) {
+  const hub = new addons.DecisionHub({ onChange, log });
+  hub.setBuiltin({ id: 'file', label: 'Decision file', list: () => decisionfile.readFile(decisionFile()).records });
+  return hub;
+}
+const shared = { decisions: null, reveal: null, hub: makeHub(() => {}), phrases: new addons.PhraseSet(), events: noEvents };
+
+// An answer from either view. A row of an add-on source goes to that source; anything else is answered in the decisions file.
+// done(out) runs at once for the file and when the source has answered for an add-on.
+function routeAnswer(m, done) {
+  const pending = shared.hub.answer(m.id, m.text);
+  if (pending) { pending.then(out => { shared.events.answer(out.sourceId, out.rowId, m.text, out.ok); done(out); }); return; }
+  const f = decisionFile();
+  // The click names the decision file the buttons were drawn from; another file now means another list.
+  if (m.dk !== undefined && m.dk !== decisionKey(f)) return done({ saved: false, message: 'The decision file setting changed: refresh the panel and answer again.' });
+  const out = decisionfile.answer(f, m.id, m.text);
+  shared.events.answer('file', m.id, m.text, out.saved);
+  done(out);
+}
 
 class DecisionsView {
   constructor(ctx) { this.ctx = ctx; this.view = null; this.timer = null; this.watcher = null; this.watched = null; this.tw = null; }
@@ -413,8 +451,9 @@ class DecisionsView {
     if (!this.view) return;
     const f = decisionFile();
     this.watch(f);
+    shared.hub.poll();
     const r = decisionfile.readFile(f);
-    const open = decisionfile.openList(r.records);
+    const open = shared.hub.openRows();
     this.view.badge = open.length ? { value: open.length, tooltip: open.length + ' open question(s)' } : undefined;
     const now = Date.now(), tmo = cfg.getSetting(vscode, 'answerReadTimeoutMinutes');
     const done = decisionfile.doneList(r.records).map(d => ({ ...d, delivery: signal.deliveryOf(d, now, tmo) }));
@@ -425,13 +464,21 @@ class DecisionsView {
   onMessage(m) {
     if (!m || typeof m !== 'object') return;
     if (m.type === 'ready') return this.refresh();
+    if ((m.type === 'drop' || m.type === 'keep') && typeof m.id === 'string' && m.id && m.id.length <= 300) {
+      shared.hub.act(m.type, m.id).then(r => {
+        if (r.message && this.view) this.view.webview.postMessage({ type: 'result', id: m.id, saved: false, message: r.message });
+        this.refresh();
+        shared.rail && shared.rail.applyDecisions(true);
+      });
+      return;
+    }
     if (m.type !== 'answer') return;
     if (typeof m.id !== 'string' || !m.id || m.id.length > 300 || typeof m.text !== 'string' || m.text.length > 12000) return;
-    const f = decisionFile();
-    const out = m.dk !== undefined && m.dk !== decisionKey(f) ? { saved: false, message: 'The decision file setting changed: refresh the panel and answer again.' } : decisionfile.answer(f, m.id, m.text);
-    if (this.view) this.view.webview.postMessage({ type: 'result', id: m.id, saved: out.saved, message: out.message });
-    this.refresh();
-    shared.rail && shared.rail.applyDecisions(true);
+    routeAnswer(m, out => {
+      if (this.view) this.view.webview.postMessage({ type: 'result', id: m.id, saved: out.saved, message: out.message });
+      this.refresh();
+      shared.rail && shared.rail.applyDecisions(true);
+    });
   }
 }
 
@@ -439,19 +486,27 @@ class DecisionsView {
 function decisionKey(f) { return f ? crypto.createHash('sha256').update('decision|' + f).digest('hex').slice(0, 12) : ''; }
 
 function setDecisionContext() {
-  void vscode.commands.executeCommand('setContext', 'chatRibbon.hasDecisionFile', !!decisionFile());
+  void vscode.commands.executeCommand('setContext', 'chatRibbon.hasDecisionFile', !!decisionFile() || shared.hub.has());
 }
 
 function activate(ctx) {
   const provider = new RailProvider(ctx);
   const decisions = new DecisionsView(ctx);
   shared.rail = provider; shared.decisions = decisions;
+  // The public API (docs/API.md). A change from an add-on (a source's rows, the phrase list) repaints the views at once.
+  shared.hub.dispose();
+  let waitingView = null;
+  shared.hub = makeHub(() => { setDecisionContext(); provider.applyDecisions(true); decisions.refresh(); }, l => provider.log(l));
+  shared.phrases = new addons.PhraseSet();
+  const made = addons.createApi({ EventEmitter: vscode.EventEmitter, Disposable: vscode.Disposable, log: l => provider.log(l),
+    hub: shared.hub, phrases: shared.phrases, onPhrases: () => { if (waitingView) waitingView.refresh(true, true); } });
+  shared.events = made.events;
   shared.reveal = new Reveal({ vscode, getFile: decisionFile, getView: () => decisions.view, log: l => provider.log(l),
     enabled: () => cfg.getSetting(vscode, 'autoRevealDecisions') !== false });
   // Look at the file every 5 s even when the Open decisions view has never been opened this session.
   const revealTimer = setInterval(() => { try { shared.reveal.check(); } catch { /* unreadable file: try again later */ } }, 5000);
   setDecisionContext();
-  const waitingView = new waitinghost.WaitingView({ vscode, extensionUri: ctx.extensionUri, projectsRoot, log: l => provider.log(l) });
+  waitingView = new waitinghost.WaitingView({ vscode, extensionUri: ctx.extensionUri, projectsRoot, log: l => provider.log(l), phrases: shared.phrases });
   if (cfg.getSetting(vscode, 'waitingAlert') === true) waitingView.start();
   ctx.subscriptions.push(
     vscode.window.registerWebviewViewProvider('chatRibbon.waiting', waitingView, { webviewOptions: { retainContextWhenHidden: true } }),
@@ -481,6 +536,8 @@ function activate(ctx) {
     { dispose: () => provider.stop() });
   navhost.register(vscode, provider.nav, ctx.subscriptions);
   foreignViews.register(vscode, ctx.subscriptions);
+  ctx.subscriptions.push({ dispose: () => shared.hub.dispose() });
+  return made.api;
 }
 
 function deactivate() {}

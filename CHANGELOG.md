@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+
+- Other extensions can add decision sources, question phrases and listeners through a public API (docs/API.md).
+
 ## 0.3.1
 
 - The Ribbon view shows the installed version.
