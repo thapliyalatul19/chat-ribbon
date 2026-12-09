@@ -2,7 +2,7 @@
 
 **Never lose your place. Never miss a question.**
 
-Chat Ribbon adds a timeline of your Claude Code chat to the VS Code sidebar: your prompts with the time and the first line of each reply, search, and the questions Claude is waiting on pinned at the top.
+Chat Ribbon adds a timeline of your Claude Code chat to the VS Code sidebar: your prompts and Claude's replies with the time of each prompt, search, and the questions Claude is waiting on pinned at the top.
 
 ![Chat Ribbon beside your editor: prompts and replies, with the questions waiting for you pinned at the top](images/hero.png)
 
@@ -17,13 +17,13 @@ _Sample data._
 
 If the wrong chat shows, run **Chat Ribbon: Pick session** from the Command Palette.
 
-## What you get
+## Features
 
 ### Timeline of your prompts
 
-Your prompts with the time you sent each one and the first line of Claude's reply. Click a prompt, or step with the keyboard (`Alt+Shift+Down` and `Alt+Shift+Up`). That selects the prompt in the Ribbon. To also scroll the Claude Code chat to it, turn on `chatRibbon.scrollChatByPaste`; it works when the chat is open in an editor tab and is off by default.
+Your prompts with the time you sent each one, and Claude's replies under them (a very long reply is folded). Click a prompt, or step with the keyboard (`Alt+Shift+Down` and `Alt+Shift+Up`). That selects the prompt in the Ribbon. To also scroll the Claude Code chat to it, turn on `chatRibbon.scrollChatByPaste`; it works when the chat is open in an editor tab and is off by default. The **Jump to in chat** button under a reply scrolls the same way and needs the same setting.
 
-![The timeline: each prompt with its time and the first line of the reply](images/timeline.png)
+![The timeline: each prompt with its time and the reply under it](images/timeline.png)
 
 ![Stepping from prompt to prompt with the keyboard](images/keys-prompts.gif)
 
@@ -35,15 +35,15 @@ Type words to show only the prompts whose prompt or reply contains all of them. 
 
 ![Search in action](images/search.gif)
 
-### Details on every prompt
+### Per-prompt details
 
 Open **Details** under a reply to see how long the turn took, how it ended, the tools used and the files changed. **Copy message** and **Copy reply** copy the text.
 
 ![A prompt with its details open](images/details.png)
 
-### Questions pinned until you answer
+### Waiting on you
 
-A question from Claude Code's own menu is labelled **Answer requested**; a reply that ends in a question mark is labelled **Possible question**. Each stays at the top until you answer. This needs no setup and no decision file.
+A question from Claude Code's own menu is labelled **Answer requested**; a line of a reply that ends in a question mark is labelled **Possible question**. They stay pinned at the top until you answer, which you do in the Claude Code chat. This needs no setup and no decision file; with a decision file set (below), the pinned bar lists that file's open decisions instead.
 
 ![A question from Claude, shown as its own card](images/question.png)
 
@@ -63,16 +63,23 @@ One list of the Claude Code chats whose last turn ended in a question to you, wi
 
 ![Chats waiting on you](images/waiting.png)
 
-## Privacy
+## Settings
 
-- Chat Ribbon works on your computer and makes **no network requests**.
-- It reads the chat files Claude Code writes (`~/.claude/projects` by default) and the one decision file you name. Those chat files can hold confidential text.
-- The only file it ever changes is the decision file, by adding one line per answer.
-- The output log records lengths, file names and error types, never prompt or search text.
+| Setting | Default | What it does |
+|---|---|---|
+| `chatRibbon.projectsDir` | empty | Claude Code projects folder. Empty means `~/.claude/projects`. |
+| `chatRibbon.decisionFile` | empty | Decision file (JSON Lines). Empty hides Open decisions. |
+| `chatRibbon.scrollChatByPaste` | `false` | Also scroll the chat itself to the selected prompt (chat in an editor tab only). |
+| `chatRibbon.followClear` | `true` | Join the chat before a `/clear` into one list. |
+| `chatRibbon.waitingAlert` | `false` | One notification when a chat starts waiting on you. |
+| `chatRibbon.waitingMaxAgeDays` | `14` | Older chats are not listed in Chats waiting on you. |
+| `chatRibbon.answerReadTimeoutMinutes` | `5` | After you answer a decision, minutes to wait for a `read` line in the decision file (added by whoever consumes the answer) before the view says "not read yet". |
+| `chatRibbon.autoRevealDecisions` | `true` | Bring Open decisions into sight when a new question appears. |
+| `chatRibbon.keyboardShortcuts` | `true` | Turns the default Alt+Shift keyboard shortcuts on or off. |
 
-Unofficial, not affiliated with Anthropic. "Claude" and "Claude Code" name only the product this works with.
+The settings that choose which files are read or written are taken only from your user or machine settings; a folder's `.vscode/settings.json` cannot change them.
 
-## Commands and keys
+## Commands and keyboard shortcuts
 
 | Command | Default key |
 |---|---|
@@ -88,28 +95,21 @@ The keys work while a Claude Code chat or the Ribbon has focus. Change them in V
 
 The header says which chat is shown: `Following` (chosen automatically from the tab you focused), `Selected` (you picked it with **Pick session**), or `Saved chat` (not written for 30 minutes). When a tab title fits several chats or none, the header says so; use **Pick session**.
 
-## Settings
-
-| Setting | Default | What it does |
-|---|---|---|
-| `chatRibbon.projectsDir` | empty | Claude Code projects folder. Empty means `~/.claude/projects`. |
-| `chatRibbon.decisionFile` | empty | Decision file (JSON Lines). Empty hides Open decisions. |
-| `chatRibbon.scrollChatByPaste` | `false` | Also scroll the chat itself to the selected prompt (chat in an editor tab only). |
-| `chatRibbon.followClear` | `true` | Join the chat before a `/clear` into one list. |
-| `chatRibbon.waitingAlert` | `false` | One notification when a chat starts waiting on you. |
-| `chatRibbon.waitingMaxAgeDays` | `14` | Older chats are not listed in Chats waiting on you. |
-| `chatRibbon.answerReadTimeoutMinutes` | `5` | After you answer a decision, minutes to wait for a `read` line in the decision file (added by whoever consumes the answer) before the view says "not read yet". |
-| `chatRibbon.autoRevealDecisions` | `true` | Bring Open decisions into sight when a new question appears. |
-| `chatRibbon.keyboardShortcuts` | `true` | Turns the five Alt+Shift keys on or off. |
-
-The settings that choose which files are read or written are taken only from your user or machine settings; a folder's `.vscode/settings.json` cannot change them.
-
 ## Troubleshooting
 
 - **The Ribbon is empty:** the message says why (Claude Code not installed, no chats found, projects folder unreadable, no chat for the open folder). Use **Pick session** for a chat of another folder.
-- **It follows the wrong chat:** matching works by tab title. Use **Pick session**. A chat in the side bar has no tab title, so the newest chat is followed.
+- **It follows the wrong chat:** matching works by tab title. Use **Pick session**. A chat in the sidebar has no tab title, so the newest chat is followed.
 - **Long chats:** the last 800 prompts and at most 8 MiB of text are shown; the header says "showing the last N".
 - **After a Claude Code update** matching can break until Chat Ribbon is updated.
+
+## Privacy
+
+- Chat Ribbon works on your computer and makes **no network requests**.
+- It reads the chat files Claude Code writes (`~/.claude/projects` by default) and the one decision file you name. Those chat files can hold confidential text.
+- The only file it ever changes is the decision file, by adding one line per answer.
+- The output log records lengths, file names and error types, never prompt or search text.
+
+Unofficial, not affiliated with Anthropic.
 
 ## Build from source
 

@@ -2,7 +2,7 @@
 
 ## 0.3.0
 
-Chat Ribbon adds a timeline of your Claude Code chat to the VS Code sidebar: your prompts with the time and the first line of each reply, search, and the questions Claude is waiting on pinned at the top.
+Chat Ribbon adds a timeline of your Claude Code chat to the VS Code sidebar: your prompts and Claude's replies with the time of each prompt, search, and the questions Claude is waiting on pinned at the top.
 
 - **Keyboard:** next, previous, first and last prompt and go to prompt number (`Alt+Shift` with Down, Up, Home, End, G). They work while a Claude Code chat or the Ribbon has focus.
 - **Search:** filter prompts by words in the prompt or reply, with highlight, "n of N", Enter and Shift+Enter to step.
