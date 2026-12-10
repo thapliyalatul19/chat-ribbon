@@ -501,10 +501,10 @@ function activate(ctx) {
   const made = addons.createApi({ EventEmitter: vscode.EventEmitter, Disposable: vscode.Disposable, log: l => provider.log(l),
     hub: shared.hub, phrases: shared.phrases, onPhrases: () => { if (waitingView) waitingView.refresh(true, true); } });
   shared.events = made.events;
-  shared.reveal = new Reveal({ vscode, getFile: decisionFile, getView: () => decisions.view, log: l => provider.log(l),
+  shared.reveal = new Reveal({ vscode, getOpenRows: () => shared.hub.openRows(), getFile: decisionFile, getView: () => decisions.view, log: l => provider.log(l),
     enabled: () => cfg.getSetting(vscode, 'autoRevealDecisions') !== false });
-  // Look at the file every 5 s even when the Open decisions view has never been opened this session.
-  const revealTimer = setInterval(() => { try { shared.reveal.check(); } catch { /* unreadable file: try again later */ } }, 5000);
+  // Look at every source's rows every 5 s even when the Open decisions view has never been opened this session.
+  const revealTimer = setInterval(() => { try { shared.hub.poll(); shared.reveal.check(); } catch { /* unreadable file: try again later */ } }, 5000);
   setDecisionContext();
   waitingView = new waitinghost.WaitingView({ vscode, extensionUri: ctx.extensionUri, projectsRoot, log: l => provider.log(l), phrases: shared.phrases });
   if (cfg.getSetting(vscode, 'waitingAlert') === true) waitingView.start();

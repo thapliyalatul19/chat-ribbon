@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.3
+
+- The Open decisions view now also comes into sight when another extension adds a new question.
+- Question phrases are found even when the line puts them in quotes or bold.
+
 ## 0.3.2
 
 - Other extensions can add decision sources, question phrases and listeners through a public API, version 1 (docs/API.md).
