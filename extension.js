@@ -548,9 +548,24 @@ function setDecisionContext() {
 }
 
 // The open-decision count of every source: the context key that shows the view, and the number beside the Ribbon title.
+// The key turns true at once, but false only 2.5 s after the last row went: the view that was just answered is removed by VS Code
+// when its `when` turns false, and its card must stay long enough to show "Answered" (2 s).
+const HIDE_DELAY_MS = 2500;
+let hideTimer = null;
 function refreshCounts() {
   const n = shared.hub.openRows().length;
-  const p = setKey('chatRibbon.hasOpenDecisions', n > 0);
+  let p;
+  if (n > 0) { clearTimeout(hideTimer); hideTimer = null; p = setKey('chatRibbon.hasOpenDecisions', true); }
+  else {
+    const c = ctxKeys.get('chatRibbon.hasOpenDecisions');
+    if (c && c.val === true) {
+      p = c.p;
+      if (!hideTimer) {
+        hideTimer = setTimeout(() => { hideTimer = null; if (shared.hub.openRows().length === 0) setKey('chatRibbon.hasOpenDecisions', false); }, HIDE_DELAY_MS);
+        if (hideTimer.unref) hideTimer.unref();
+      }
+    } else p = setKey('chatRibbon.hasOpenDecisions', false);
+  }
   if (n !== shared.counts.open) { shared.counts.open = n; shared.rail && shared.rail.setDescription(); }
   return p;
 }
@@ -605,7 +620,7 @@ function activate(ctx) {
     vscode.window.registerWebviewViewProvider('chatRibbon.decisions', decisions, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.workspace.onDidChangeConfiguration(e => { if (cfg.affects(e, 'decisionFile')) { setDecisionContext(); provider.restartDecisionWatch(); provider.applyDecisions(true); decisions.refresh(); } }),
     { dispose: () => decisions.stop() },
-    { dispose: () => clearInterval(revealTimer) },
+    { dispose: () => { clearInterval(revealTimer); clearTimeout(hideTimer); hideTimer = null; } },
     vscode.window.registerWebviewViewProvider('chatRibbon.promptRail', provider, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.window.tabGroups.onDidChangeTabs(() => provider.onActiveTab()),
     vscode.window.tabGroups.onDidChangeTabGroups(() => provider.onActiveTab()),

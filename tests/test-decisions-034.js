@@ -171,6 +171,18 @@ async function hostCases() {
       release(); await sleep(20);
       ok('reveal: called after it resolved, with the key already true', v.shown.length === 1 && s.h.log.contexts['chatRibbon.hasOpenDecisions'] === true, JSON.stringify(v.shown));
     }
+    // answering the last open question of an add-on: the view must stay long enough to show "Answered"
+    {
+      const w = world(); const s = begin(w, { file: false }); cleanup.push(s, w);
+      const rows = [openRow('last')];
+      s.h.api.registerDecisionSource({ id: 'ops', label: 'OPS', list: () => rows, answer: () => { rows[0].state = 'answered'; rows[0].answered_at = new Date().toISOString(); return { ok: true }; } });
+      const v = s.h.open('chatRibbon.decisions'); s.tick(); await sleep(10);
+      ok('last answer: with one open add-on row the view key is true', s.h.log.contexts['chatRibbon.hasOpenDecisions'] === true, JSON.stringify(s.h.log.contexts));
+      v.receive({ type: 'answer', id: v.last('data').open[0].id, text: 'yes' }); await sleep(100);
+      ok('last answer: 100 ms after the answer the view is still there (key true) and the title says "decisions 0"', s.h.log.contexts['chatRibbon.hasOpenDecisions'] === true && /decisions 0 /.test(s.h.log.contexts['chatRibbon.hasOpenDecisions'] === true ? s.h.open('chatRibbon.promptRail').description : ''), JSON.stringify(s.h.log.contexts));
+      await sleep(2600);
+      ok('last answer: after the 2 s fold the key turns false', s.h.log.contexts['chatRibbon.hasOpenDecisions'] === false, JSON.stringify(s.h.log.contexts));
+    }
   } finally {
     wh.WaitingView = RealWaiting;
     for (const x of cleanup) { if (x.h) x.h.dispose(); else try { fs.rmSync(x.tmp, { recursive: true, force: true }); } catch { /* a watcher may hold it */ } }
