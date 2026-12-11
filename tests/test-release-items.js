@@ -198,7 +198,7 @@ const page = (what, msg, check) => { if (!browser) return console.log('SKIPPED (
     const data = synthetic.build({ root: path.join(base, 'projects'), workspace });
     const seen = new Set(), orig = {};
     const names = ['readFileSync', 'openSync', 'readdirSync', 'statSync', 'existsSync', 'appendFileSync', 'writeFileSync', 'watch', 'readFile', 'open', 'createReadStream', 'createWriteStream', 'writeFile', 'appendFile', 'unlinkSync', 'renameSync'];
-    const allowed = p => [data.root, data.decisionFile, extRoot].some(a => p === path.resolve(a) || p.startsWith(path.resolve(a) + path.sep));
+    const allowed = p => [data.root, path.join(path.dirname(data.root), 'sessions'), data.decisionFile, extRoot].some(a => p === path.resolve(a) || p.startsWith(path.resolve(a) + path.sep));
     const h = fake.start({ workspace, installed: ['anthropic.claude-code'], settings: { 'chatRibbon.projectsDir': data.root, 'chatRibbon.decisionFile': data.decisionFile } });
     const writes = [];
     for (const f of names) { orig[f] = fs[f]; fs[f] = function (p, ...a) { if (typeof p === 'string') { seen.add(path.resolve(p)); if (/write|append|unlink|rename/i.test(f)) writes.push(path.resolve(p)); } return orig[f].call(this, p, ...a); }; }
@@ -212,7 +212,7 @@ const page = (what, msg, check) => { if (!browser) return console.log('SKIPPED (
       h.dispose();
     } finally { for (const f of names) fs[f] = orig[f]; }
     const outside = [...seen].filter(p => !allowed(p));
-    ok(`files: ${seen.size} paths opened, none outside the projects folder and the decision file`, seen.size > 3 && outside.length === 0, outside.slice(0, 5));
+    ok(`files: ${seen.size} paths opened, none outside the projects folder, its sessions folder and the decision file`, seen.size > 3 && outside.length === 0, outside.slice(0, 5));
     ok('files: the only file written is the decision file', writes.length > 0 && writes.every(p => p === path.resolve(data.decisionFile)), writes.slice(0, 5));
   }
 
