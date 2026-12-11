@@ -141,6 +141,7 @@ const $$ = s => [...document.querySelectorAll(s)];
     document.querySelector('button.opt').click(); await wait(20);
     o.posted = window.__posted.filter(m => m.type === 'answer');
     for (const m of V.states.slice(1)) { send(m); await wait(40); }
+    await wait(2100);                                 // the answered card folds 2 s after the save
     o.openAtEnd = sect().open;
     o.countEnd = sect().querySelector('summary').textContent;
     return o;
