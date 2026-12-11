@@ -32,9 +32,9 @@ ok('an unrelated change is not', !cfg.affects(ev(['chatRibbon.followClear']), 'd
 const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
 const props = pkg.contributes.configuration.properties;
 const newKeys = Object.keys(props).filter(k => k.startsWith('chatRibbon.'));
-const NEW_ONLY = ['chatRibbon.keyboardShortcuts', 'chatRibbon.scrollChatByPaste'];   // introduced under the new name: no housePanel twin
-ok('there are 9 chatRibbon settings', newKeys.length === 9, newKeys.length);
-ok('each but the two new ones (keyboardShortcuts, scrollChatByPaste) has a housePanel twin with the same default and a "renamed" message', newKeys.filter(k => !NEW_ONLY.includes(k)).every(k => { const o = props[k.replace('chatRibbon.', 'housePanel.')]; return o && o.default === props[k].default && /Renamed to/.test(o.deprecationMessage || ''); }));
+const NEW_ONLY = ['chatRibbon.keyboardShortcuts', 'chatRibbon.scrollChatByPaste', 'chatRibbon.hideEmptySections', 'chatRibbon.revealScope'];   // introduced under the new name: no housePanel twin
+ok('there are 11 chatRibbon settings', newKeys.length === 11, newKeys.length);
+ok('each but the four new ones (keyboardShortcuts, scrollChatByPaste, hideEmptySections, revealScope) has a housePanel twin with the same default and a "renamed" message', newKeys.filter(k => !NEW_ONLY.includes(k)).every(k => { const o = props[k.replace('chatRibbon.', 'housePanel.')]; return o && o.default === props[k].default && /Renamed to/.test(o.deprecationMessage || ''); }));
 ok('no other housePanel keys', Object.keys(props).length === newKeys.length * 2 - NEW_ONLY.length);
 
 // RED arms.
