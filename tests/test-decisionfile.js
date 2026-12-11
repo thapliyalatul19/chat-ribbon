@@ -76,7 +76,7 @@ ok('RED arm: without the check a second answer is accepted (the refusal test abo
 // ---- hidden until the setting names a file: the view, the setting and the context key ----
 const pkg = require('../package.json');
 const view = pkg.contributes.views.chatRibbon.find(v => v.id === 'chatRibbon.decisions');
-ok('the Open decisions view is declared with a when-clause on chatRibbon.hasDecisionFile', !!view && view.when === 'chatRibbon.hasDecisionFile');
+ok('the Open decisions view is declared with a when-clause on chatRibbon.hasDecisionFile', !!view && String(view.when).startsWith('chatRibbon.hasDecisionFile'));
 ok('the setting chatRibbon.decisionFile defaults to empty', pkg.contributes.configuration.properties['chatRibbon.decisionFile'].default === '');
 ok('the ribbon has no when-clause (always shown)', !pkg.contributes.views.chatRibbon.find(v => v.id === 'chatRibbon.promptRail').when);
 

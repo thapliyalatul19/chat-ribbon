@@ -29,7 +29,7 @@ function fakeView(visible = true) {
 }
 
 // chatTab: false = the Claude Code chat is not in an editor tab (it is in a side bar, or closed).
-function start({ settings = {}, workspace, installed = [], chatTab = true, chatLabel = '' } = {}) {
+function start({ settings = {}, workspace, installed = [], chatTab = true, chatLabel = '', globalState } = {}) {
   const log = { commands: [], status: [], clipboard: [], info: [], external: [], contexts: {}, output: [], inputBox: [], quickPick: [] };
   const commands = new Map(), providers = new Map(), configListeners = [], tabListeners = [];
   const answers = { inputBox: undefined, quickPick: undefined, info: undefined };
@@ -71,7 +71,8 @@ function start({ settings = {}, workspace, installed = [], chatTab = true, chatL
       registerCommand: (id, fn) => { if (commands.has(id)) throw new Error('registered twice: ' + id); commands.set(id, fn); return sub(); },
       executeCommand: async (id, ...args) => {
         log.commands.push({ id, args });
-        if (id === 'setContext') log.contexts[args[0]] = args[1];
+        // answers.setContextGate(args) may return a promise: the key is then set when it resolves, as in VS Code (it is async there).
+        if (id === 'setContext') { if (answers.setContextGate) await answers.setContextGate(args); log.contexts[args[0]] = args[1]; }
         if (commands.has(id)) return commands.get(id)(...args);
         return undefined;
       },
@@ -95,12 +96,13 @@ function start({ settings = {}, workspace, installed = [], chatTab = true, chatL
   groups.all = [groups.activeTabGroup];
   if (chatTab) groups.activeTabGroup.activeTab = { label: chatLabel, input: new vscode.TabInputWebview('mainThreadWebview-claudeVSCodePanel') };
 
-  const ctx = { extensionUri: { fsPath: root }, subscriptions: [] };
-  ext.activate(ctx);
+  // globalState: pass one object to several starts to share it between "windows" (a Map-like { get, update }).
+  const ctx = { extensionUri: { fsPath: root }, subscriptions: [], globalState };
+  const api = ext.activate(ctx);
 
   const views = [];
   return {
-    vscode, log, answers, commands, providers, ctx,
+    vscode, log, answers, commands, providers, ctx, api,
     clipboardNow: () => clip,
     // Open a view the way VS Code does the first time it is shown. ready=true also sends what the page sends first.
     open(id, { visible = true, ready = true } = {}) {
@@ -126,4 +128,7 @@ function start({ settings = {}, workspace, installed = [], chatTab = true, chatL
   };
 }
 
-module.exports = { start, fakeView, root, fileUrl };
+// A globalState stand-in shared by several fake windows.
+function fakeGlobalState() { const m = new Map(); return { get: k => m.get(k), update: async (k, v) => { m.set(k, v); } }; }
+
+module.exports = { start, fakeView, fakeGlobalState, root, fileUrl };

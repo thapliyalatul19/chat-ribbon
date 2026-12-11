@@ -52,6 +52,8 @@ const STEPS = `(async function(){ try {
   await post({ type: 'data', file: '/x/d.jsonl', error: null, open: [__EVIL__], done: [] });
   res.boldTags = document.querySelectorAll('.question b, .question img').length; res.title = document.title;
   res.evilShown = $('.question').textContent.includes('<b id="boom">this</b>');
+  // the answered card folds 2 s after the host said it was saved; wait that out before the empty states
+  await new Promise(r => setTimeout(r, 2100));
   // empty and error states
   await post({ type: 'data', file: '/x/d.jsonl', error: null, open: [], done: [] }); res.empty = $('.empty').textContent;
   await post({ type: 'data', file: '', error: null, open: [], done: [] }); res.noFile = $('.empty').textContent;

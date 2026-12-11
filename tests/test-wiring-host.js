@@ -229,10 +229,11 @@ async function navCase(s, command, want) {
     const d = v.last('data').done[0].delivery;
     ok(d.read && d.readBy === 'Report job', 'not shown as read: ' + JSON.stringify(d));
   });
-  await t('a new question brings the open decisions view into sight without focus', ({ h, data }) => {
+  await t('a new question brings the open decisions view into sight without focus', async ({ h, data }) => {
     const v = h.open('chatRibbon.decisions');
     fs.appendFileSync(data.decisionFile, JSON.stringify({ id: 'walk-5', state: 'open', question: 'A new one?', asked_at: new Date().toISOString() }) + '\n');
     h.providers.get('chatRibbon.decisions').refresh();
+    await sleep(20);   // the view's context key is set first, then it is shown
     eq(v.shown, [true], 'view.show(true)');
   });
   await t('a new question with the view never opened asks VS Code to show it and keeps focus', async ({ h, data }) => {
@@ -276,15 +277,14 @@ async function navCase(s, command, want) {
     ok(d, 'nothing was sent when the view came back');
     eq(d.rows.map(r => r.project), ['walk-api'], 'rows');
   });
-  // Every 10 s tick reads the chats, also when something else (a click, the view coming back) read them 2 s before.
+  // The scan runs from activate on (a hidden view never opens), and every tick reads the chats, also when something else read them 2 s before.
   await t('the waiting list is read again on every 10 s tick, also soon after another read', ({ h, data }) => {
-    const real = global.setInterval; let tick = null, v;
-    global.setInterval = (fn, ms) => { if (ms === 10000) tick = fn; return real(fn, ms); };
-    try { v = h.open('chatRibbon.waiting'); } finally { global.setInterval = real; }
-    ok(tick, 'no 10 s timer');
+    const w = h.providers.get('chatRibbon.waiting');
+    ok(w.timer, 'no 10 s timer before the view was opened');
+    const v = h.open('chatRibbon.waiting');
     fs.appendFileSync(data.files.waitingC, JSON.stringify({ type: 'user', timestamp: new Date().toISOString(), message: { role: 'user', content: 'yes' } }) + '\n');
-    h.providers.get('chatRibbon.waiting').scanner.lastAt = Date.now() - 2000;
-    tick();
+    w.scanner.lastAt = Date.now() - 2000;
+    w.refresh(true);   // what the timer runs
     eq(v.last('data').rows.map(r => r.project), ['walk-api'], 'rows');
   });
   await t('clicking a waiting chat without Claude Code copies the resume command and says so', async ({ h }) => {

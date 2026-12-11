@@ -2,7 +2,7 @@
   "name": "chat-ribbon",
   "displayName": "Chat Ribbon for Claude Code",
   "description": "Search Claude Code chats, navigate prompts and track unanswered questions. Local only. Unofficial, not affiliated with Anthropic.",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "publisher": "thapliyalatul19",
   "author": "Atul Thapliyal",
   "license": "Apache-2.0",
@@ -30,7 +30,7 @@
   ],
   "main": "./extension.js",
   "scripts": {
-    "test": "node tests/test-rail.js && node tests/test-segments.js && node tests/test-title.js && node tests/test-question-full.js && node tests/test-decisionfile.js && node tests/test-rail-scroll.js && node tests/test-decisions-view.js && node tests/test-nav.js && node tests/test-details.js && node tests/test-panel-ui.js && node tests/test-waiting.js && node tests/test-waiting-view.js && node tests/test-delivery.js && node tests/test-config.js && node tests/test-wiring-host.js && node tests/test-view-version.js && node tests/test-wiring-page.js && node tests/test-keybindings.js && node tests/test-pinned-bar.js && node tests/test-header-layout.js && node tests/test-release-items.js && node tests/test-adversarial-checks.js && node tests/test-api.js && node tests/test-reveal-sources.js && node tests/test-phrase-marks.js && node tests/test-groups-buttons.js && node tests/test-bar-fields.js && node tests/test-paste-target.js && node tests/test-file-containment.js && node tests/test-read-bounds.js && node tests/test-no-network.js && node scripts/check-credit.js && node tests/test-no-internal-names.js",
+    "test": "node tests/test-rail.js && node tests/test-segments.js && node tests/test-title.js && node tests/test-question-full.js && node tests/test-decisionfile.js && node tests/test-rail-scroll.js && node tests/test-decisions-view.js && node tests/test-nav.js && node tests/test-details.js && node tests/test-panel-ui.js && node tests/test-waiting.js && node tests/test-waiting-view.js && node tests/test-delivery.js && node tests/test-config.js && node tests/test-wiring-host.js && node tests/test-view-version.js && node tests/test-wiring-page.js && node tests/test-keybindings.js && node tests/test-pinned-bar.js && node tests/test-header-layout.js && node tests/test-release-items.js && node tests/test-adversarial-checks.js && node tests/test-api.js && node tests/test-reveal-sources.js && node tests/test-phrase-marks.js && node tests/test-groups-buttons.js && node tests/test-bar-fields.js && node tests/test-paste-target.js && node tests/test-file-containment.js && node tests/test-read-bounds.js && node tests/test-no-network.js && node tests/test-decisions-034.js && node tests/test-reveal-scope.js && node tests/test-step-cards.js && node scripts/check-credit.js && node tests/test-no-internal-names.js",
     "prepush": "node scripts/check-authors.js && npm test"
   },
   "activationEvents": [
@@ -57,12 +57,13 @@
           "type": "webview",
           "id": "chatRibbon.decisions",
           "name": "Open decisions",
-          "when": "chatRibbon.hasDecisionFile"
+          "when": "chatRibbon.hasDecisionFile && (chatRibbon.hasOpenDecisions || !config.chatRibbon.hideEmptySections)"
         },
         {
           "type": "webview",
           "id": "chatRibbon.waiting",
-          "name": "Chats waiting on you"
+          "name": "Chats waiting on you",
+          "when": "chatRibbon.hasWaiting || !config.chatRibbon.hideEmptySections"
         }
       ]
     },
@@ -140,6 +141,19 @@
           "default": true,
           "description": "Bring the Open decisions view into sight (without taking keyboard focus) when a new open question appears in the decision file. Read only from your user or machine settings, never from a folder's settings.",
           "scope": "machine"
+        },
+        "chatRibbon.hideEmptySections": {
+          "type": "boolean",
+          "default": true,
+          "description": "Hide the Open decisions and Chats waiting on you views while they hold nothing; they come back when a row arrives. The Ribbon title still shows both counts."
+        },
+        "chatRibbon.revealScope": {
+          "type": "string",
+          "scope": "machine",
+          "enum": ["chat-windows", "this-window", "all"],
+          "default": "chat-windows",
+          "enumDescriptions": ["Reveal the Open decisions view only in a window that holds a Claude Code chat.", "Reveal it only in the window where you last clicked or typed in a ribbon view.", "Reveal it in every window."],
+          "description": "Which window brings the Open decisions view into sight when a new decision arrives. Read only from your user or machine settings, never from a folder's settings."
         },
         "chatRibbon.scrollChatByPaste": {
           "type": "boolean",

@@ -75,6 +75,8 @@ One list of the Claude Code chats whose last turn ended in a question to you, wi
 | `chatRibbon.waitingMaxAgeDays` | `14` | Older chats are not listed in Chats waiting on you. |
 | `chatRibbon.answerReadTimeoutMinutes` | `5` | After you answer a decision, minutes to wait for a `read` line in the decision file (added by whoever consumes the answer) before the view says "not read yet". |
 | `chatRibbon.autoRevealDecisions` | `true` | Bring Open decisions into sight when a new question appears. |
+| `chatRibbon.revealScope` | `chat-windows` | Which window brings Open decisions into sight for a new question: `chat-windows` (a window that holds a Claude Code chat), `this-window` (the window you last clicked in) or `all`. |
+| `chatRibbon.hideEmptySections` | `true` | Hide Open decisions and Chats waiting on you while they are empty. |
 | `chatRibbon.keyboardShortcuts` | `true` | Turns the default Alt+Shift keyboard shortcuts on or off. |
 
 The settings that choose which files are read or written are taken only from your user or machine settings; a folder's `.vscode/settings.json` cannot change them.

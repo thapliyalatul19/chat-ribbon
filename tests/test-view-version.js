@@ -14,11 +14,12 @@ try {
   // A version that is not the real one proves the text is read at run time, not typed into the code.
   h.ctx.extension = { packageJSON: { version: '9.8.7-test' } };
   const v = h.open('chatRibbon.promptRail');
-  if (v.description !== 'v9.8.7-test') throw new Error('view description: got ' + JSON.stringify(v.description) + ', wanted "v9.8.7-test"');
+  // The description is the version, then the two counts ("decisions N · waiting M").
+  if (!/^v9\.8\.7-test · decisions \d+ · waiting \d+$/.test(v.description || '')) throw new Error('view description: got ' + JSON.stringify(v.description) + ', wanted "v9.8.7-test · decisions N · waiting M"');
   // With no package data the view still opens and shows no version.
   h.ctx.extension = undefined;
   const w = h.open('chatRibbon.promptRail');
-  if (w.description) throw new Error('no package data, yet a description was set: ' + JSON.stringify(w.description));
+  if (/\bv\d/.test(w.description || '')) throw new Error('no package data, yet a version was shown: ' + JSON.stringify(w.description));
   if (!/^\d+\.\d+\.\d+/.test(pkg.version)) throw new Error('package version is not a version: ' + pkg.version);
 } catch (e) { bad = e; }
 finally { h.dispose(); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch { /* a watcher may still hold it */ } }

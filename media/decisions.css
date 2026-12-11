@@ -31,5 +31,17 @@ textarea { width: 100%; box-sizing: border-box; resize: vertical; background: va
 .deliv.late .unread, .lateline { color: var(--vscode-editorWarning-foreground, #cca700); opacity: 1; }
 .lateline { margin-top: 10px; font-size: .9em; }
 
+.opt.chosen { background: var(--vscode-button-background); color: var(--vscode-button-foreground); border-color: var(--vscode-button-background); opacity: 1; }
+.asker.answered { color: var(--vscode-charts-green, #4ade80); }
+.why { margin: 2px 0 6px; overflow-wrap: anywhere; line-height: 1.4; }
+.onscreen { opacity: .85; font-size: .9em; margin-bottom: 6px; }
+.stepfile { font-size: .9em; margin-bottom: 4px; overflow-wrap: anywhere; }
+.stepfile .path { font-family: var(--vscode-editor-font-family, monospace); }
+.showfile { color: var(--vscode-textLink-foreground); cursor: pointer; }
+.sha { font-family: var(--vscode-editor-font-family, monospace); font-size: .85em; opacity: .75; margin-bottom: 4px; }
+.elevated { font-size: .9em; color: var(--vscode-editorWarning-foreground, #cca700); margin-bottom: 4px; }
+.steplog { margin: 8px 0 0; padding: 6px; max-height: 12em; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--vscode-editor-font-family, monospace); font-size: .85em; border: 1px solid var(--vscode-widget-border, #555); border-radius: 4px; }
+.note.failed { color: var(--vscode-errorForeground, #f87171); opacity: 1; }
+
 .group { font-size: .8em; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; opacity: .75; margin-bottom: 4px; }
 .dk { display: flex; gap: 6px; margin-top: 6px; }

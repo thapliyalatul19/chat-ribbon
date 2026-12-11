@@ -17,7 +17,7 @@ const waitinghost = require('./lib/waiting-host');
 const foreignViews = require('./lib/foreign-views');
 const signal = require('./lib/decision-signal');
 const state = require('./lib/session-state');
-const { Reveal } = require('./lib/decision-reveal');
+const { Reveal, makeMayReveal, readSessions, hasClaudeTab } = require('./lib/decision-reveal');
 const addons = require('./lib/api');
 
 function projectsRoot() {
@@ -69,8 +69,7 @@ class RailProvider {
   resolveWebviewView(view) {
     this.view = view;
     // The installed version, shown in grey beside the view title; read from the extension's own package file.
-    const pj = this.ctx && this.ctx.extension && this.ctx.extension.packageJSON;
-    if (pj && typeof pj.version === 'string' && pj.version) view.description = 'v' + pj.version;
+    this.setDescription();
     this.setHtml();
     view.webview.onDidReceiveMessage(m => this.onMessage(m));
     view.onDidDispose(() => { this.stop(); this.view = null; });
@@ -79,6 +78,16 @@ class RailProvider {
     this.timer = setInterval(() => { this.applyDecisions(); if (view.visible) this.refresh(true); }, 5000);
     this.watchDecisions();
     this.refresh();
+  }
+
+  // Beside the view title: the version, then the two counts (0 still reads as 0).
+  setDescription() {
+    if (!this.view) return;
+    const pj = this.ctx && this.ctx.extension && this.ctx.extension.packageJSON;
+    const parts = [];
+    if (pj && typeof pj.version === 'string' && pj.version) parts.push('v' + pj.version);
+    parts.push(`decisions ${shared.counts.open} · waiting ${shared.counts.waiting}`);
+    this.view.description = parts.join(' · ');
   }
 
   stop() {
@@ -319,6 +328,7 @@ class RailProvider {
     if (!m || typeof m !== 'object' || typeof m.type !== 'string') return;
     const idx = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
     const rows = this.promptRows();
+    if (USER_ACTIONS.has(m.type)) shared.touch();
     switch (m.type) {
       case 'ready': case 'refresh': return this.refresh();
       case 'navKey': return typeof m.op === 'string' && Object.values(navhost.COMMANDS).some(([op]) => op === m.op) ? this.nav.run(m.op) : undefined;
@@ -398,7 +408,9 @@ function makeHub(onChange, log) {
   hub.setBuiltin({ id: 'file', label: 'Decision file', list: () => decisionfile.readFile(decisionFile()).records });
   return hub;
 }
-const shared = { decisions: null, reveal: null, hub: makeHub(() => {}), phrases: new addons.PhraseSet(), events: noEvents };
+const shared = { decisions: null, reveal: null, hub: makeHub(() => {}), phrases: new addons.PhraseSet(), events: noEvents, counts: { open: 0, waiting: 0 }, touch() {} };
+// Messages from a ribbon page that are something the reader did (they make this window "the window last used" for revealScope this-window).
+const USER_ACTIONS = new Set(['answerDecision', 'dropDecision', 'keepDecision', 'navSelect', 'pick', 'answer', 'drop', 'keep', 'run', 'skip']);
 
 // An answer from either view. A row of an add-on source goes to that source; anything else is answered in the decisions file.
 // done(out) runs at once for the file and when the source has answered for an add-on.
@@ -457,13 +469,18 @@ class DecisionsView {
     this.view.badge = open.length ? { value: open.length, tooltip: open.length + ' open question(s)' } : undefined;
     const now = Date.now(), tmo = cfg.getSetting(vscode, 'answerReadTimeoutMinutes');
     const done = decisionfile.doneList(r.records).map(d => ({ ...d, delivery: signal.deliveryOf(d, now, tmo) }));
-    if (this.view.visible) this.view.webview.postMessage({ type: 'data', file: f, dk: decisionKey(f), truncated: r.truncated, error: r.error, open, done });
+    if (this.view.visible) this.view.webview.postMessage({ type: 'data', file: f, dk: decisionKey(f), truncated: r.truncated, error: r.error, open, done, sources: shared.hub.sourceList(!!f) });
     if (shared.reveal) shared.reveal.check();
   }
 
   onMessage(m) {
     if (!m || typeof m !== 'object') return;
     if (m.type === 'ready') return this.refresh();
+    if (USER_ACTIONS.has(m.type)) shared.touch();
+    const keyOk = typeof m.id === 'string' && m.id !== '' && m.id.length <= 300;
+    if (m.type === 'run' && keyOk) return this.runStep(m.id);
+    if (m.type === 'skip' && keyOk) return this.skipStep(m.id);
+    if (m.type === 'showFile' && keyOk) return this.showFile(m.id);
     if ((m.type === 'drop' || m.type === 'keep') && typeof m.id === 'string' && m.id && m.id.length <= 300) {
       shared.hub.act(m.type, m.id).then(r => {
         if (r.message && this.view) this.view.webview.postMessage({ type: 'result', id: m.id, saved: false, message: r.message });
@@ -480,13 +497,62 @@ class DecisionsView {
       shared.rail && shared.rail.applyDecisions(true);
     });
   }
+
+  post(m) { if (this.view) this.view.webview.postMessage(m); }
+
+  // RUN on a step card: the source runs it, the card gets each line. The page names the row; nothing else it sends is used.
+  runStep(id) {
+    shared.hub.runStep(id, line => this.post({ type: 'stepLine', id, line })).then(r => {
+      if (!r) return;                                      // not a step row of a source that can run
+      this.post({ type: 'stepResult', id, ok: r.ok, lastLine: r.lastLine });
+      this.refresh();
+      shared.rail && shared.rail.applyDecisions(true);
+    });
+  }
+
+  async skipStep(id) {
+    const f = shared.hub.find(id);
+    if (!f || typeof f.e.s.skip !== 'function') return;
+    const reason = await vscode.window.showInputBox({ prompt: 'Why skip this step for now?', placeHolder: 'A short reason' });
+    if (typeof reason !== 'string' || !reason.trim()) return;      // empty = cancel
+    const r = await shared.hub.skipStep(id, reason.trim());
+    if (r.message) this.post({ type: 'result', id, saved: false, message: r.message });
+    this.refresh();
+    shared.rail && shared.rail.applyDecisions(true);
+  }
+
+  // "Show file": the host reads the path from the row it holds, only an absolute path that exists.
+  showFile(id) {
+    const f = shared.hub.find(id);
+    const file = f && f.row.step && f.row.step.file;
+    if (!file || !path.isAbsolute(file) || !fs.existsSync(file)) return;
+    void vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(file));
+  }
 }
 
 // An opaque key of the decision file the buttons were drawn from (the path itself never goes to the page).
 function decisionKey(f) { return f ? crypto.createHash('sha256').update('decision|' + f).digest('hex').slice(0, 12) : ''; }
 
+// setContext is async: a key is sent once per value, and the promise is kept so a reveal can wait for it.
+const ctxKeys = new Map();
+function setKey(key, val) {
+  const c = ctxKeys.get(key);
+  if (c && c.val === val) return c.p;
+  const p = Promise.resolve(vscode.commands.executeCommand('setContext', key, val)).catch(() => {});
+  ctxKeys.set(key, { val, p });
+  return p;
+}
+
 function setDecisionContext() {
-  void vscode.commands.executeCommand('setContext', 'chatRibbon.hasDecisionFile', !!decisionFile() || shared.hub.has());
+  return setKey('chatRibbon.hasDecisionFile', !!decisionFile() || shared.hub.has());
+}
+
+// The open-decision count of every source: the context key that shows the view, and the number beside the Ribbon title.
+function refreshCounts() {
+  const n = shared.hub.openRows().length;
+  const p = setKey('chatRibbon.hasOpenDecisions', n > 0);
+  if (n !== shared.counts.open) { shared.counts.open = n; shared.rail && shared.rail.setDescription(); }
+  return p;
 }
 
 function activate(ctx) {
@@ -496,18 +562,37 @@ function activate(ctx) {
   // The public API (docs/API.md). A change from an add-on (a source's rows, the phrase list) repaints the views at once.
   shared.hub.dispose();
   let waitingView = null;
-  shared.hub = makeHub(() => { setDecisionContext(); provider.applyDecisions(true); decisions.refresh(); }, l => provider.log(l));
+  shared.counts = { open: 0, waiting: 0 };
+  const windowId = crypto.randomBytes(8).toString('hex');
+  shared.touch = () => { try { if (ctx.globalState) void ctx.globalState.update('chatRibbon.lastWindow', { window: windowId, at: Date.now() }); } catch { /* not saved: only revealScope this-window notices */ } };
+  shared.hub = makeHub(() => { setDecisionContext(); refreshCounts(); provider.applyDecisions(true); decisions.refresh(); }, l => provider.log(l));
   shared.phrases = new addons.PhraseSet();
   const made = addons.createApi({ EventEmitter: vscode.EventEmitter, Disposable: vscode.Disposable, log: l => provider.log(l),
     hub: shared.hub, phrases: shared.phrases, onPhrases: () => { if (waitingView) waitingView.refresh(true, true); } });
   shared.events = made.events;
+  const mayReveal = makeMayReveal({
+    scope: () => { const v = cfg.getSetting(vscode, 'revealScope'); return v === 'all' || v === 'this-window' ? v : 'chat-windows'; },
+    hasChatTab: () => hasClaudeTab(vscode),
+    liveSessions: () => readSessions(path.join(path.dirname(projectsRoot()), 'sessions')),
+    folders: () => (vscode.workspace.workspaceFolders || []).map(f => f.uri.fsPath),
+    platform: process.platform,
+    lastWindow: () => (ctx.globalState ? ctx.globalState.get('chatRibbon.lastWindow') : undefined),
+    windowId });
   shared.reveal = new Reveal({ vscode, getOpenRows: () => shared.hub.openRows(), getFile: decisionFile, getView: () => decisions.view, log: l => provider.log(l),
-    enabled: () => cfg.getSetting(vscode, 'autoRevealDecisions') !== false });
+    enabled: () => cfg.getSetting(vscode, 'autoRevealDecisions') !== false, mayReveal,
+    // The view is hidden while it is empty: its `when` keys must be true before it can be revealed.
+    beforeReveal: () => Promise.all([setDecisionContext(), setKey('chatRibbon.hasOpenDecisions', true)]) });
   // Look at every source's rows every 5 s even when the Open decisions view has never been opened this session.
-  const revealTimer = setInterval(() => { try { shared.hub.poll(); shared.reveal.check(); } catch { /* unreadable file: try again later */ } }, 5000);
+  const revealTimer = setInterval(() => { try { shared.hub.poll(); refreshCounts(); shared.reveal.check(); } catch { /* unreadable file: try again later */ } }, 5000);
   setDecisionContext();
-  waitingView = new waitinghost.WaitingView({ vscode, extensionUri: ctx.extensionUri, projectsRoot, log: l => provider.log(l), phrases: shared.phrases });
-  if (cfg.getSetting(vscode, 'waitingAlert') === true) waitingView.start();
+  setKey('chatRibbon.hasOpenDecisions', false); setKey('chatRibbon.hasWaiting', false);
+  waitingView = new waitinghost.WaitingView({ vscode, extensionUri: ctx.extensionUri, projectsRoot, log: l => provider.log(l), phrases: shared.phrases,
+    // Chats whose question was answered in a decision source: the waiting list leaves them out.
+    answeredChats: () => shared.hub.closedChatRows(),
+    // The number of chats shown: the view is hidden while it is 0, so it is scanned here, not only when it is open.
+    onCount: n => { shared.counts.waiting = n; setKey('chatRibbon.hasWaiting', n > 0); provider.setDescription(); } });
+  // A hidden view never opens, so the scan starts here; waitingAlert only decides about the notifications.
+  waitingView.start();
   ctx.subscriptions.push(
     vscode.window.registerWebviewViewProvider('chatRibbon.waiting', waitingView, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.workspace.onDidChangeConfiguration(e => { if (cfg.affects(e, 'waitingAlert') && cfg.getSetting(vscode, 'waitingAlert') === true) waitingView.start(); }),
