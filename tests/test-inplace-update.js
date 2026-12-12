@@ -157,6 +157,35 @@ const sect = async fn => { try { await fn(); } catch (e) { fail++; console.log('
     h.dispose();
   });
 
+  // ---- s8: the new core draws its pages from ITS folder, and uses the host's vscode api ----
+  await sect(async () => {
+    const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'cr-inplace-'));
+    const run = path.join(parent, PUBLISHER + '.' + NAME + '-0.0.1'); copyShell(run);
+    const dir = path.join(parent, PUBLISHER + '.' + NAME + '-8.8.8');
+    fs.cpSync(path.join(root, 'lib'), path.join(dir, 'lib'), { recursive: true });
+    fs.cpSync(path.join(root, 'media'), path.join(dir, 'media'), { recursive: true });
+    fs.copyFileSync(path.join(root, 'package.json'), path.join(dir, 'package.json'));
+    const h = fake.start({ extensionPath: run });
+    const views = ['chatRibbon.promptRail', 'chatRibbon.decisions', 'chatRibbon.waiting'].map(id => h.open(id));
+    const r = h.withVscode(() => h.shell.loadCore(dir, '8.8.8'));
+    ok('s8 the swap to a copy of the real core in its own folder worked', r.ok === true, JSON.stringify(r));
+    const inNew = p => path.resolve(p).toLowerCase().startsWith(path.resolve(dir).toLowerCase());
+    ok('s8 every redrawn view loads its scripts and styles from the new folder, never the old one',
+      views.every(v => /file:\/\/\/[^"]*8\.8\.8[^"]*media/.test(v.webview.html) && !/0\.0\.1/.test(v.webview.html)), views.map(v => (v.webview.html.match(/src="([^"]*)"/) || [])[1]).join(' | '));
+    ok('s8 localResourceRoots of every view is the new folder', views.every(v => v.webview.options && v.webview.options.localResourceRoots.every(u => inNew(u.fsPath))));
+    h.dispose();
+
+    // the core must use the vscode api the shell hands it, not its own require('vscode')
+    const h2 = fake.start({});
+    const rail2 = h2.open('chatRibbon.promptRail');
+    const bad = h2.withVscode(() => h2.shell.loadCore(root, '8.8.9'), {});
+    ok('s8 a core whose own require(vscode) is a decoy still starts', bad.ok === true, JSON.stringify(bad));
+    let threw = null; const n0 = rail2.posted.length;
+    try { await h2.run('chatRibbon.refresh'); h2.open('chatRibbon.waiting', { ready: false }); h2.set('chatRibbon.followClear', false); } catch (e) { threw = e; }
+    ok('s8 commands and views of that core work through the host api (no throw, calls reach the fake)', !threw && rail2.posted.length > n0 && rail2.posted.slice(n0).some(m => m.type === 'data'), threw ? threw.message : rail2.posted.length + ' vs ' + n0);
+    h2.dispose();
+  });
+
   // ---- s7: the shipped files hold no reload string ----
   await sect(async () => {
     const ignored = fs.readFileSync(path.join(root, '.vscodeignore'), 'utf8').split(/\r?\n/).map(s => s.trim()).filter(Boolean);

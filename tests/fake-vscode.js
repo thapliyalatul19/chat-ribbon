@@ -112,9 +112,10 @@ function start({ settings = {}, workspace, installed = [], chatTab = true, chatL
   return {
     vscode, log, answers, commands, providers: realProviders, shell, ext, ctx, api,
     // Run code that loads a core fresh (require('vscode') is answered by this fake only while this runs).
-    withVscode(fn) {
+    // standIn: what require('vscode') answers (default: this fake; a test can pass a decoy to show the core uses the host's api).
+    withVscode(fn, standIn) {
       const o = Module._load;
-      Module._load = function (req, ...a) { return req === 'vscode' ? vscode : o.call(this, req, ...a); };
+      Module._load = function (req, ...a) { return req === 'vscode' ? (standIn || vscode) : o.call(this, req, ...a); };
       try { return fn(); } finally { Module._load = o; }
     },
     clipboardNow: () => clip,
