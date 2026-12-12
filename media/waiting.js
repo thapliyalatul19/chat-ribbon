@@ -13,6 +13,7 @@
       const top = el('div', 'top');
       top.append(el('span', 'proj', r.project), r.old ? el('span', 'age old', r.ageLabel || 'waiting ' + r.waited) : el('span', 'age', 'waited ' + r.waited));
       b.append(top, el('div', 'kind', r.kind === 'ask' ? 'Answer requested' : 'Possible question'), el('div', 'q', r.question));
+      if (r.kind === 'permission') b.querySelector('.kind').textContent = 'May be waiting for permission (or running a long tool)';
       b.onclick = () => vscode.postMessage({ type: 'open', id: r.id });
       root.append(b);
     }

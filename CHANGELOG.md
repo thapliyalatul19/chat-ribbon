@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.6
+
+- Chats waiting on you also lists a chat that stopped to ask permission for a tool, with the tool and what it wants to run.
+
 ## 0.3.5
 
 - The Update button installs a newer build and starts it at once, with no window reload, so chats in the window keep running.

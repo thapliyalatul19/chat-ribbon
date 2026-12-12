@@ -59,7 +59,7 @@ Setup: set `chatRibbon.decisionFile` in your user settings to a JSON Lines file.
 
 ### Chats waiting on you
 
-One list of the Claude Code chats whose last turn ended in a question to you, with how long each has waited. Chats older than 14 days are left out (`chatRibbon.waitingMaxAgeDays`). Click a row of the folder you have open to open that chat. A row from another folder copies the command that resumes it; paste it in a terminal opened in that folder.
+One list of the Claude Code chats whose last turn ended in a question to you, with how long each has waited. A chat that is running and has stopped on a tool call with no result for 15 seconds or more is listed as "May be waiting for permission" with the tool and what it wants to run; it leaves the list when the call is answered. It may also be a long-running tool, since the chat's file cannot tell the two apart. Chats older than 14 days are left out (`chatRibbon.waitingMaxAgeDays`). Click a row of the folder you have open to open that chat. A row from another folder copies the command that resumes it; paste it in a terminal opened in that folder.
 
 ![Chats waiting on you](images/waiting.png)
 
