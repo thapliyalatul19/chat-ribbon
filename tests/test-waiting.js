@@ -149,7 +149,7 @@ function rig(settings, hasExt) {
   const hsrc = fs.readFileSync(path.join(__dirname, '..', 'lib', 'waiting-host.js'), 'utf8');
   const t2 = "this.cfg('waitingAlert', false) === true";
   ok('mutant target present (waiting-host.js)', hsrc.includes(t2));
-  for (const n of fs.readdirSync(path.join(__dirname, '..', 'lib'))) fs.copyFileSync(path.join(__dirname, '..', 'lib', n), path.join(tmp, n));   // the copy needs its neighbours
+  for (const n of fs.readdirSync(path.join(__dirname, '..', 'lib'))) fs.cpSync(path.join(__dirname, '..', 'lib', n), path.join(tmp, n), { recursive: true });   // the copy needs its neighbours
   fs.writeFileSync(path.join(tmp, 'waiting-host.js'), hsrc.replace(t2, 'true'));
   const MV = require(path.join(tmp, 'waiting-host.js')).WaitingView;
   const mlog = { msgs: [] };

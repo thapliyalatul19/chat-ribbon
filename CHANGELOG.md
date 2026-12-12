@@ -8,6 +8,7 @@
 - A new decision is brought into sight only in a window that holds a Claude Code chat (setting `chatRibbon.revealScope`: `chat-windows`, `this-window` or `all`), not in every window.
 - Decision rows of kind `step` are drawn as a card with the file, its checksum, a RUN button and "Skip for now". The add-on API stays version 1; the new row fields and the optional `run` and `skip` are in docs/API.md.
 - Chats waiting on you lists only chats that are running now and hides chats whose question was answered.
+- An Update button appears when a newer build is in the folder named by chatRibbon.update.folder; one click installs it and reloads this window.
 
 ## 0.3.3
 

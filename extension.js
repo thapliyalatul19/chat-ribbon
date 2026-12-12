@@ -19,6 +19,7 @@ const signal = require('./lib/decision-signal');
 const state = require('./lib/session-state');
 const { Reveal, makeMayReveal, readSessions, hasClaudeTab } = require('./lib/decision-reveal');
 const addons = require('./lib/api');
+const updatehost = require('./lib/update-host');
 
 function projectsRoot() {
   const c = cfg.getSetting(vscode, 'projectsDir');
@@ -634,6 +635,7 @@ function activate(ctx) {
       if (pick) provider.pickFile(pick.file);
     }),
     { dispose: () => provider.stop() });
+  ctx.subscriptions.push(updatehost.startUpdates({ vscode, packageJSON: (ctx.extension && ctx.extension.packageJSON) || require('./package.json'), log: l => provider.log(l) }));
   navhost.register(vscode, provider.nav, ctx.subscriptions);
   foreignViews.register(vscode, ctx.subscriptions);
   ctx.subscriptions.push({ dispose: () => shared.hub.dispose() });

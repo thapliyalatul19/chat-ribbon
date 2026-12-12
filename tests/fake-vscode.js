@@ -30,7 +30,7 @@ function fakeView(visible = true) {
 
 // chatTab: false = the Claude Code chat is not in an editor tab (it is in a side bar, or closed).
 function start({ settings = {}, workspace, installed = [], chatTab = true, chatLabel = '', globalState } = {}) {
-  const log = { commands: [], status: [], clipboard: [], info: [], external: [], contexts: {}, output: [], inputBox: [], quickPick: [] };
+  const log = { commands: [], status: [], clipboard: [], info: [], external: [], contexts: {}, output: [], inputBox: [], quickPick: [], warn: [], items: [] };
   const commands = new Map(), providers = new Map(), configListeners = [], tabListeners = [];
   const answers = { inputBox: undefined, quickPick: undefined, info: undefined };
   const user = { 'chatRibbon.scrollChatByPaste': true, ...settings };   // the paste is off by default; the tests of the jump turn it on (the paste-target test covers the default)
@@ -39,6 +39,7 @@ function start({ settings = {}, workspace, installed = [], chatTab = true, chatL
   const sub = () => ({ dispose() {} });
 
   const vscode = {
+    StatusBarAlignment: { Left: 1, Right: 2 },
     TabInputWebview: class { constructor(viewType) { this.viewType = viewType; } },
     Uri: {
       joinPath: (b, ...p) => ({ fsPath: path.join(b.fsPath || b, ...p) }),
@@ -65,6 +66,8 @@ function start({ settings = {}, workspace, installed = [], chatTab = true, chatL
       setStatusBarMessage: m => { log.status.push(m); return sub(); },
       showInputBox: async o => { log.inputBox.push(o); return typeof answers.inputBox === 'function' ? answers.inputBox(o) : answers.inputBox; },
       showQuickPick: async items => { log.quickPick.push(items); return answers.quickPick ? answers.quickPick(items) : undefined; },
+      showWarningMessage: async (m, ...b) => { log.warn.push({ message: m, buttons: b }); return undefined; },
+      createStatusBarItem: (align, priority) => { const it = { align, priority, text: '', tooltip: '', command: undefined, visible: false, show() { this.visible = true; }, hide() { this.visible = false; }, dispose() { this.disposed = true; } }; log.items.push(it); return it; },
       showInformationMessage: async (m, ...b) => { log.info.push({ message: m, buttons: b }); return answers.info; },
     },
     commands: {

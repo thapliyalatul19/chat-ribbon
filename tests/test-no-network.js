@@ -8,7 +8,7 @@ const root = path.join(__dirname, '..');
 let pass = 0, fail = 0;
 const ok = (n, c, i) => { (c ? pass++ : fail++); console.log(`${c ? 'PASS' : 'FAIL'}  ${n}${i ? '  — ' + i : ''}`); };
 
-const files = ['extension.js', ...fs.readdirSync(path.join(root, 'lib')).map(f => 'lib/' + f), ...fs.readdirSync(path.join(root, 'media')).filter(f => f.endsWith('.js')).map(f => 'media/' + f)];
+const files = ['extension.js', ...fs.readdirSync(path.join(root, 'lib')).filter(f => f.endsWith('.js')).map(f => 'lib/' + f), ...fs.readdirSync(path.join(root, 'lib', 'shared')).filter(f => f.endsWith('.js')).map(f => 'lib/shared/' + f), ...fs.readdirSync(path.join(root, 'media')).filter(f => f.endsWith('.js')).map(f => 'media/' + f)];
 const stripComments = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
 
 function problems(name, src) {
