@@ -2,7 +2,7 @@
 
 ## 0.3.6
 
-- Chats waiting on you also lists a chat that stopped to ask permission for a tool, with the tool and what it wants to run.
+- Chats waiting on you also lists a running chat that has stopped on a tool call with no result for 15 seconds or more, as "May be waiting for permission", with the tool and what it wants to run. A long-running tool looks the same in the chat's file, so some of these rows are not permission prompts.
 
 ## 0.3.5
 

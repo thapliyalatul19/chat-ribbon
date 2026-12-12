@@ -76,7 +76,7 @@ One list of the Claude Code chats whose last turn ended in a question to you, wi
 | `chatRibbon.answerReadTimeoutMinutes` | `5` | After you answer a decision, minutes to wait for a `read` line in the decision file (added by whoever consumes the answer) before the view says "not read yet". |
 | `chatRibbon.autoRevealDecisions` | `true` | Bring Open decisions into sight when a new question appears. |
 | `chatRibbon.revealScope` | `chat-windows` | Which window brings Open decisions into sight for a new question: `chat-windows` (a window that holds a Claude Code chat), `this-window` (the window you last clicked in) or `all`. |
-| `chatRibbon.update.folder` | empty (off) | A folder that holds new builds named `chat-ribbon-x.y.z.vsix`. When a newer one is there, an Update button appears; one click installs it into this VS Code profile and starts it in this window at once, with no window reload. |
+| `chatRibbon.update.folder` | empty (off) | A folder that holds new builds named `chat-ribbon-x.y.z.vsix`. When a newer one is there, an Update button appears; one click installs it into this VS Code profile and starts it in this window at once, with no window reload. A window still running 0.3.4 or older uses that version's button, which reloads the window: after the first move to 0.3.5 or later, run **Developer: Restart Extensions** once in each window before you click Update. |
 | `chatRibbon.update.allowPrerelease` | `false` | Also offer builds whose version has a tag, such as `0.4.0-beta.1`. |
 | `chatRibbon.hideEmptySections` | `true` | Hide Open decisions and Chats waiting on you while they are empty. |
 | `chatRibbon.keyboardShortcuts` | `true` | Turns the default Alt+Shift keyboard shortcuts on or off. |
