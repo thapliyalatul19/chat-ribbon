@@ -59,7 +59,7 @@ Setup: set `chatRibbon.decisionFile` in your user settings to a JSON Lines file.
 
 ### Chats waiting on you
 
-One list of the Claude Code chats whose last turn ended in a question to you, with how long each has waited. A chat that is running and has stopped on a tool call with no result for 15 seconds or more is listed as "May be waiting for permission" with the tool and what it wants to run; it leaves the list when the call is answered. It may also be a long-running tool, since the chat's file cannot tell the two apart. Chats older than 14 days are left out (`chatRibbon.waitingMaxAgeDays`). Click a row of the folder you have open to open that chat. A row from another folder copies the command that resumes it; paste it in a terminal opened in that folder.
+One list of the Claude Code chats whose last turn ended in a question to you, with how long each has waited. A chat that is running and has stopped on a tool call with no result for 15 seconds or more is listed as "May be waiting for permission" with the tool and what it wants to run; it leaves the list when the call is answered. It may also be a long-running tool, since the chat's file cannot tell the two apart. With `chatRibbon.permissionWaitFolder` set to a folder that a Claude Code hook writes to, such a chat is listed only when its file says so, at once, as "Waiting for permission" ([file format and example hook](docs/permission-wait-folder.md)). Chats older than 14 days are left out (`chatRibbon.waitingMaxAgeDays`). Click a row of the folder you have open to open that chat. A row from another folder copies the command that resumes it; paste it in a terminal opened in that folder.
 
 ![Chats waiting on you](images/waiting.png)
 
@@ -73,6 +73,7 @@ One list of the Claude Code chats whose last turn ended in a question to you, wi
 | `chatRibbon.followClear` | `true` | Join the chat before a `/clear` into one list. |
 | `chatRibbon.waitingAlert` | `false` | One notification when a chat starts waiting on you. |
 | `chatRibbon.waitingMaxAgeDays` | `14` | Older chats are not listed in Chats waiting on you. |
+| `chatRibbon.permissionWaitFolder` | empty (off) | Full path of a folder where a Claude Code hook records permission prompts ([format](docs/permission-wait-folder.md)). When set, a running tool call is listed only when such a file says it waits for permission. |
 | `chatRibbon.answerReadTimeoutMinutes` | `5` | After you answer a decision, minutes to wait for a `read` line in the decision file (added by whoever consumes the answer) before the view says "not read yet". |
 | `chatRibbon.autoRevealDecisions` | `true` | Bring Open decisions into sight when a new question appears. |
 | `chatRibbon.revealScope` | `chat-windows` | Which window brings Open decisions into sight for a new question: `chat-windows` (a window that holds a Claude Code chat), `this-window` (the window you last clicked in) or `all`. |
