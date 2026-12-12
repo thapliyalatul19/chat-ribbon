@@ -57,7 +57,7 @@ ok('an answer is appended on its own line when the file has no final newline', D
 const idf = path.join(tmp, 'id.jsonl');
 fs.writeFileSync(idf, '{"id":"3:1","question":"Odd id?","options":["Yes"]}\n');
 ok('a decision id like 3:1 can be answered', D.answer(idf, '3:1', 'Yes').saved);
-const railSrc = fs.readFileSync(path.join(__dirname, '..', 'media', 'rail.js'), 'utf8'), extSrc = fs.readFileSync(path.join(__dirname, '..', 'extension.js'), 'utf8');
+const railSrc = fs.readFileSync(path.join(__dirname, '..', 'media', 'rail.js'), 'utf8'), extSrc = fs.readFileSync(path.join(__dirname, '..', 'lib', 'core.js'), 'utf8');
 ok('the bar posts its own message type and the host routes it without an id-shape test', /type: 'answerDecision'/.test(railSrc) && /case 'answerDecision'/.test(extSrc) && !/\\d\+:\\d\+/.test(extSrc));
 
 // ---- RED arm: a copy of the module without the "still open" check answers twice ----
@@ -95,7 +95,7 @@ function activateWith(settingValue) {
   const orig = Module._load;
   Module._load = function (req, ...a) { return req === 'vscode' ? vscode : orig.call(this, req, ...a); };
   try {
-    delete require.cache[require.resolve('../extension.js')];
+    delete require.cache[require.resolve('../extension.js')]; delete require.cache[require.resolve('../lib/core.js')];
     const subs = [];
     require('../extension.js').activate({ subscriptions: subs, extensionUri: { fsPath: path.join(__dirname, '..') } });
     subs.forEach(s => s && s.dispose && s.dispose());
@@ -111,7 +111,7 @@ ok('a blank setting counts as unset', activateWith('   ').join() === 'false');
   const vscode = { Uri: { joinPath: (b, ...p) => ({ fsPath: path.join(b.fsPath || b, ...p) }), file: p => ({ fsPath: p }) }, workspace: { getConfiguration: () => ({ get: () => f, inspect: () => ({ globalValue: f }) }), onDidChangeConfiguration() {} }, window: {}, commands: {} };
   const orig = Module._load;
   Module._load = function (req, ...a) { return req === 'vscode' ? vscode : orig.call(this, req, ...a); };
-  let ext; try { delete require.cache[require.resolve('../extension.js')]; ext = require('../extension.js'); } finally { Module._load = orig; }
+  let ext; try { delete require.cache[require.resolve('../extension.js')]; delete require.cache[require.resolve('../lib/core.js')]; ext = require('../extension.js'); } finally { Module._load = orig; }
   const k = path.join(tmp, 'v.jsonl'); fs.writeFileSync(k, example);
   vscode.workspace.getConfiguration = () => ({ get: () => k, inspect: () => ({ globalValue: k }) });
   const posted = [];

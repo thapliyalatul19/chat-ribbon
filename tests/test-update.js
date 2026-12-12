@@ -1,5 +1,5 @@
 // The Update button: the shared module is an unchanged copy, and startUpdates shows "Update to x.y.z" (context key, status item)
-// only when a newer build of this extension is in the named folder; the command installs it and reloads. No real install.
+// only when a newer build of this extension is in the named folder; the command installs it and starts it at once. No real install.
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
 const { startUpdates } = require('../lib/update-host');
@@ -55,11 +55,11 @@ const tick = () => new Promise(r => setImmediate(r));
   d = w.start();
   const it = w.items[0];
   ok('newer chat-ribbon-0.3.9.vsix: key true, item shows 0.3.9', w.contexts['chatRibbon.updateAvailable'] === true && it && it.visible && it.text.includes('0.3.9') && it.text.startsWith('$(cloud-download) Ribbon '), it && it.text);
-  ok('status item: right, low priority, command chatRibbon.update, tooltip names the file', it.align === 2 && it.priority < 0 && it.command === 'chatRibbon.update' && it.tooltip === 'Installs chat-ribbon-0.3.9.vsix into this VS Code profile and reloads this window.', it.tooltip);
+  ok('status item: right, low priority, command chatRibbon.update, tooltip names the file', it.align === 2 && it.priority < 0 && it.command === 'chatRibbon.update' && it.tooltip === 'Installs chat-ribbon-0.3.9.vsix into this VS Code profile and starts it in this window. To load it the slow way, reload the window.', it.tooltip);
   ok('a 60 s timer runs the scan', w.timers.length === 1 && w.timers[0].ms === 60000);
   await w.handlers.get('chatRibbon.update')(); await tick();
   const ids = w.cmds.map(c => c.id).filter(i => i !== 'setContext');
-  ok('command: installExtension with that file, then reloadWindow', ids.join() === 'workbench.extensions.installExtension,workbench.action.reloadWindow' && w.cmds.find(c => c.id === 'workbench.extensions.installExtension').a[0].fsPath === path.join(dir, 'chat-ribbon-0.3.9.vsix'));
+  ok('command: installExtension with that file, and no window reload', ids.join() === 'workbench.extensions.installExtension' && w.cmds.find(c => c.id === 'workbench.extensions.installExtension').a[0].fsPath === path.join(dir, 'chat-ribbon-0.3.9.vsix'));
   d.dispose();
   ok('dispose clears the timer and removes the item', w.cleared.length === 1 && w.cleared[0] === w.timers[0] && it.gone === true);
 

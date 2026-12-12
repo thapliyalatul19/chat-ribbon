@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.5
+
+- The Update button installs a newer build and starts it at once, with no window reload, so chats in the window keep running.
+
 ## 0.3.4
 
 - Open decisions now says what is working when nothing is waiting: it names the sources (for example "Nothing is waiting on you (Ops queue).") instead of "No decision file is set." when only another extension supplies questions.

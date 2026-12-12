@@ -13,7 +13,7 @@ function loadExtension() {
   const orig = Module._load;
   const vscode = { Uri: { joinPath: (b, ...p) => ({ fsPath: path.join(b.fsPath || b, ...p) }), file: p => ({ fsPath: p }) }, workspace: { getConfiguration: () => ({ get: () => '' }) }, window: {}, commands: {} };
   Module._load = function (req, ...a) { return req === 'vscode' ? vscode : orig.call(this, req, ...a); };
-  try { delete require.cache[require.resolve('../extension.js')]; return require('../extension.js'); } finally { Module._load = orig; }
+  try { delete require.cache[require.resolve('../extension.js')]; delete require.cache[require.resolve('../lib/core.js')]; return require('../extension.js'); } finally { Module._load = orig; }
 }
 
 // opts: { js, css, after }  (js/css default to the shipped files; `after` is a script run once rail.js is loaded)

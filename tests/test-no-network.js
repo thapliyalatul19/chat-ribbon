@@ -26,7 +26,7 @@ function problems(name, src) {
 
 const all = files.flatMap(f => problems(f, fs.readFileSync(path.join(root, f), 'utf8')));
 ok(`no network code in ${files.length} shipped source files`, all.length === 0, all.slice(0, 5).join('; '));
-const ext = fs.readFileSync(path.join(root, 'extension.js'), 'utf8') + fs.readFileSync(path.join(root, 'lib/waiting-host.js'), 'utf8');
+const ext = fs.readFileSync(path.join(root, 'lib/core.js'), 'utf8') + fs.readFileSync(path.join(root, 'lib/waiting-host.js'), 'utf8');
 ok('every webview page (rail, Open decisions, Chats waiting on you) has a Content-Security-Policy starting from default-src \'none\'', (ext.match(/Content-Security-Policy" content="default-src 'none'/g) || []).length === 3);
 ok('the only address the panel opens is Claude Code\'s own vscode:// address', /vscode:\/\/\$\{CLAUDE_CODE_ID\}\/open\?session=/.test(fs.readFileSync(path.join(root, 'lib/waiting-host.js'), 'utf8')) && !/openExternal\(vscode\.Uri\.parse\(\s*['"`]https?/.test(ext));
 ok('package.json asks for no extension dependencies', !require('../package.json').extensionDependencies);

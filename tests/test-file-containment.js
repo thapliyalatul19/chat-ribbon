@@ -39,7 +39,7 @@ const CHAT = 'mainThreadWebview-claudeVSCodePanel';
     const hits = [{ file: f, mtime: 2 }, { file: o, mtime: 1 }];
     const rd = countReads(() => state.distinctChats(hits));
     ok('B1 distinctChats without a projects root reads nothing', rd.bytes() === 0, rd.bytes());
-    const src = fs.readFileSync(path.join(__dirname, '..', 'extension.js'), 'utf8');
+    const src = fs.readFileSync(path.join(__dirname, '..', 'lib', 'core.js'), 'utf8');
     const calls = [...src.matchAll(/distinctChats\(([^\n]*)\)/g)].map(m => m[1]);
     ok('B1 every distinctChats call in the extension passes the projects root', calls.length >= 2 && calls.every(c => /projectsRoot\(\)/.test(c)), calls);
     // 2. open first, then verify the opened file again: a path that is swapped to point outside after the open is refused

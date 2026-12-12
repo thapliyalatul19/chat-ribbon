@@ -29,8 +29,8 @@ function fakeView(visible = true) {
 }
 
 // chatTab: false = the Claude Code chat is not in an editor tab (it is in a side bar, or closed).
-function start({ settings = {}, workspace, installed = [], chatTab = true, chatLabel = '', globalState } = {}) {
-  const log = { commands: [], status: [], clipboard: [], info: [], external: [], contexts: {}, output: [], inputBox: [], quickPick: [], warn: [], items: [] };
+function start({ settings = {}, workspace, installed = [], chatTab = true, chatLabel = '', globalState, extensionPath } = {}) {
+  const log = { regCommands: [], regProviders: [], commands: [], status: [], clipboard: [], info: [], external: [], contexts: {}, output: [], inputBox: [], quickPick: [], warn: [], items: [] };
   const commands = new Map(), providers = new Map(), configListeners = [], tabListeners = [];
   const answers = { inputBox: undefined, quickPick: undefined, info: undefined };
   const user = { 'chatRibbon.scrollChatByPaste': true, ...settings };   // the paste is off by default; the tests of the jump turn it on (the paste-target test covers the default)
@@ -61,7 +61,7 @@ function start({ settings = {}, workspace, installed = [], chatTab = true, chatL
         onDidChangeTabs: cb => { tabListeners.push(cb); return sub(); },
         onDidChangeTabGroups: cb => { tabListeners.push(cb); return sub(); },
       },
-      registerWebviewViewProvider: (id, p) => { providers.set(id, p); return sub(); },
+      registerWebviewViewProvider: (id, p) => { log.regProviders.push(id); providers.set(id, p); return sub(); },
       createOutputChannel: () => ({ appendLine: l => log.output.push(l), dispose() {} }),
       setStatusBarMessage: m => { log.status.push(m); return sub(); },
       showInputBox: async o => { log.inputBox.push(o); return typeof answers.inputBox === 'function' ? answers.inputBox(o) : answers.inputBox; },
@@ -71,7 +71,7 @@ function start({ settings = {}, workspace, installed = [], chatTab = true, chatL
       showInformationMessage: async (m, ...b) => { log.info.push({ message: m, buttons: b }); return answers.info; },
     },
     commands: {
-      registerCommand: (id, fn) => { if (commands.has(id)) throw new Error('registered twice: ' + id); commands.set(id, fn); return sub(); },
+      registerCommand: (id, fn) => { log.regCommands.push(id); if (commands.has(id)) throw new Error('registered twice: ' + id); commands.set(id, fn); return sub(); },
       executeCommand: async (id, ...args) => {
         log.commands.push({ id, args });
         // answers.setContextGate(args) may return a promise: the key is then set when it resolves, as in VS Code (it is async there).
@@ -91,7 +91,7 @@ function start({ settings = {}, workspace, installed = [], chatTab = true, chatL
   Module._load = function (req, ...a) { return req === 'vscode' ? vscode : orig.call(this, req, ...a); };
   let ext;
   try {
-    for (const k of Object.keys(require.cache)) if (k === path.join(root, 'extension.js')) delete require.cache[k];
+    for (const k of Object.keys(require.cache)) if (k === path.join(root, 'extension.js') || k === path.join(root, 'lib', 'core.js')) delete require.cache[k];
     ext = require('../extension.js');
   } finally { Module._load = orig; }
 
@@ -101,17 +101,28 @@ function start({ settings = {}, workspace, installed = [], chatTab = true, chatL
 
   // globalState: pass one object to several starts to share it between "windows" (a Map-like { get, update }).
   const ctx = { extensionUri: { fsPath: root }, subscriptions: [], globalState };
+  if (extensionPath) ctx.extensionPath = extensionPath;
   const api = ext.activate(ctx);
+  const shell = ext.currentShell();
+  // The shell registers one forwarding provider per view id; tests that look into a provider get the real one the current core holds.
+  const shellProviders = providers;
+  const realProviders = { get: id => { const c = shell.core(); return c && c.providers ? c.providers[id] : undefined; }, has: id => shellProviders.has(id) };
 
   const views = [];
   return {
-    vscode, log, answers, commands, providers, ctx, api,
+    vscode, log, answers, commands, providers: realProviders, shell, ext, ctx, api,
+    // Run code that loads a core fresh (require('vscode') is answered by this fake only while this runs).
+    withVscode(fn) {
+      const o = Module._load;
+      Module._load = function (req, ...a) { return req === 'vscode' ? vscode : o.call(this, req, ...a); };
+      try { return fn(); } finally { Module._load = o; }
+    },
     clipboardNow: () => clip,
     // Open a view the way VS Code does the first time it is shown. ready=true also sends what the page sends first.
     open(id, { visible = true, ready = true } = {}) {
       const view = fakeView(visible);
       views.push(view);
-      providers.get(id).resolveWebviewView(view);
+      shellProviders.get(id).resolveWebviewView(view);
       if (ready) view.receive({ type: 'ready' });
       return view;
     },
