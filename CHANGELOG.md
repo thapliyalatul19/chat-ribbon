@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.7
+
+- New setting `chatRibbon.permissionWaitFolder`: when a Claude Code hook records permission prompts in that folder, Chats waiting on you lists a chat as "Waiting for permission" only when its file says so, so a long tool run is no longer listed. Empty (the default) keeps the 0.3.6 behaviour.
+
 ## 0.3.6
 
 - Chats waiting on you also lists a running chat that has stopped on a tool call with no result for 15 seconds or more, as "May be waiting for permission", with the tool and what it wants to run. A long-running tool looks the same in the chat's file, so some of these rows are not permission prompts.
