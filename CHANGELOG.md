@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.9
+
+- No change in behaviour. The code is the same as 0.3.8; only the store page changed.
+- New README in the Marketplace order: what it does, features, pictures, getting started, how it works, privacy, requirements, settings, limitations. The privacy section now also lists the background check for waiting chats, the session files, the clipboard use and the extension storage.
+- New pictures in `images/v2/`: a search animation, a labelled view, a before-and-after, search, details, chats waiting on you, open decisions, keyboard steps and a light-theme view. Sample data only.
+- The commands table lists Update Chat Ribbon.
+- A companion section links to Status Strip for Claude Code.
+- Store metadata: categories AI, Chat and Other; 20 keywords; a new description; a new banner colour.
+
 ## 0.3.8
 
 - Chats waiting on you comes back when a chat starts waiting again. Until now, once the list had emptied and the view had hidden itself, it stayed hidden (and the title kept saying "waiting 0") until the window was reloaded.

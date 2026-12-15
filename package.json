@@ -1,11 +1,12 @@
 {
   "name": "chat-ribbon",
   "displayName": "Chat Ribbon for Claude Code",
-  "description": "Search Claude Code chats, navigate prompts and track unanswered questions. Local only. Unofficial, not affiliated with Anthropic.",
+  "description": "Navigate long Claude Code chats: every prompt with its time, search, details and questions waiting on you. Unofficial.",
   "version": "0.3.8",
   "publisher": "thapliyalatul19",
   "author": "Atul Thapliyal",
   "license": "Apache-2.0",
+  "pricing": "Free",
   "icon": "icon.png",
   "repository": {
     "type": "git",
@@ -16,16 +17,33 @@
   },
   "homepage": "https://github.com/thapliyalatul19/chat-ribbon#readme",
   "keywords": [
+    "claude",
     "claude code",
-    "prompt history",
+    "anthropic",
     "chat navigation",
+    "conversation navigation",
+    "prompt navigation",
+    "prompt history",
+    "prompt search",
+    "chat search",
+    "conversation search",
+    "chat history",
+    "timeline",
     "transcript",
-    "sidebar"
+    "unanswered questions",
+    "waiting questions",
+    "keyboard navigation",
+    "sidebar",
+    "developer productivity",
+    "ai coding",
+    "agentic coding"
   ],
   "engines": {
     "vscode": "^1.85.0"
   },
   "categories": [
+    "AI",
+    "Chat",
     "Other"
   ],
   "main": "./extension.js",
@@ -285,7 +303,7 @@
     ]
   },
   "galleryBanner": {
-    "color": "#111827",
+    "color": "#172554",
     "theme": "dark"
   }
 }
