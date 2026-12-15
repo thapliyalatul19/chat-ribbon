@@ -1,38 +1,54 @@
 # Chat Ribbon for Claude Code
 
-**Never lose your place in a Claude Code conversation.**
+**Find a prompt in a long Claude Code chat, and see the questions waiting on you.**
 
-Chat Ribbon lists every prompt of your Claude Code chat in the VS Code side bar, with the time you sent it and the start of Claude's reply. Search a long chat, open the details of one prompt, and keep the questions Claude is waiting on pinned at the top until you answer. It runs on your computer: no network requests, no telemetry.
+Chat Ribbon adds a searchable timeline of your Claude Code chat to the VS Code side bar, with the questions Claude may be waiting on. Clicking a prompt selects it in the Ribbon; scrolling the Claude Code chat itself is optional, off by default, and needs the chat in an editor tab.
 
-![Typing "footer" in the Ribbon's search box: the two matching prompts stay, the word is highlighted and a counter shows 1 of 2](images/v2/hero.gif)
+![The Ribbon in the side bar: the chat it follows, a search box, a pinned "Answer requested" bar, a prompt and a question card](images/v2/hero.png)
+
+*The Ribbon with a question pinned at the top. Sample data.*
+
+Chat Ribbon runs on your computer: no network requests, no telemetry. It is unofficial and not affiliated with Anthropic.
 
 ## Features
 
-- **Every prompt, in order.** Each prompt with its time and the start of the reply. Click one, or step with `Alt+Shift+Down` and `Alt+Shift+Up`.
+- **Prompt timeline.** Each prompt with its time and the start of the reply. Click one, or step with `Alt+Shift+Down` and `Alt+Shift+Up`.
 - **Search a long chat.** Type words: only the prompts that contain all of them stay, highlighted, with a counter.
-- **Questions waiting on you.** Questions Claude asked are pinned at the top until you answer them in the chat.
-- **Details of one prompt.** How long it took, how it ended, the tools used and the files changed.
-- **Chats waiting on you.** Other Claude Code chats whose last turn ended in a question, with how long each has waited.
-- **Stays on your computer.** It reads Claude Code's chat files and sends nothing anywhere.
+- **Optional chat navigation.** Scroll the Claude Code chat itself to the selected prompt. This is off by default (`chatRibbon.scrollChatByPaste`) and needs the chat in an editor tab.
+- **Details of one prompt.** How long it took, how it ended, the tools used and the files changed. Copy the prompt or the reply.
+- **Questions waiting on you.** **Answer requested** is a question from Claude Code's own question menu. **Possible question** is a reply that ends in a question mark: a guess from the text. Both stay pinned at the top until you answer in the chat.
+- **Chats waiting on you.** Other Claude Code chats whose last turn ended in a question, with how long each has waited. A chat stopped on a tool call may be listed as a possible permission wait, which is also a guess.
 
 ## See it
 
-![The Ribbon with numbered labels: the chat it follows, pick another chat, search, each prompt with its time, the start of the reply, copy buttons, details, and the two extra views](images/v2/annotated.png)
+![Searching the chat for "footer": two prompts stay, the word is highlighted and a counter shows 1 of 2](images/v2/search.gif)
 
-![Left, a drawing of a long chat you have to scroll; right, the real Ribbon finding the prompt with one word](images/v2/before-after.png)
-
-![Search: the word footer highlighted in two prompts, with a 1 of 2 counter](images/v2/search.png)
+*Search a chat and step between the matching prompts. Sample data.*
 
 ![Details of one prompt: took 1 minute, ended answered, tools Edit and Write, files edited and created](images/v2/details.png)
 
-![Stepping from prompt to prompt with the keyboard](images/v2/keys.gif)
+*What happened in one turn. Sample data.*
+
+![Chats waiting on you: one with a possible question waiting 3 hours, one with an answer requested](images/v2/waiting.png)
+
+*Other chats that may need your attention. Sample data.*
+
+![The Ribbon with numbered labels: the chat it follows, pick another chat, search, each prompt with its time, the start of the reply, copy buttons, details, and chats waiting on you](images/v2/annotated.png)
+
+*Each part of the Ribbon. Sample data.*
 
 ## Getting started
 
-1. Install the **Claude Code** extension for VS Code, if you do not have it.
-2. Install **Chat Ribbon for Claude Code** (`thapliyalatul19.chat-ribbon`) from the Extensions view.
-3. Open a Claude Code chat, or start a new one.
-4. Click the Chat Ribbon icon in the activity bar. Your prompts, replies and waiting questions appear with no setup.
+Requirements:
+
+- VS Code 1.85 or later, on Windows, macOS or Linux.
+- The Claude Code extension for VS Code. Chat Ribbon does not install it for you; without it, the Ribbon says so.
+
+Steps:
+
+1. Install **Chat Ribbon for Claude Code** (`thapliyalatul19.chat-ribbon`) from the Extensions view.
+2. Open a Claude Code chat, or start a new one.
+3. Click the Chat Ribbon icon in the activity bar. Your prompts, replies and waiting questions appear with no setup: no decision file or other configuration is needed.
 
 If the wrong chat shows, run **Chat Ribbon: Pick session** from the Command Palette.
 
@@ -54,9 +70,11 @@ The header says which chat is shown: `Following` (picked from the chat tab you f
 - In search, **Enter** goes to the next hit, **Shift+Enter** to the previous one, **Escape** clears.
 - Very long replies are folded, with **Show more**.
 
-### Chats waiting on you
+![Stepping from prompt to prompt with the keyboard](images/v2/keys.gif)
 
-![Chats waiting on you: two other chats, one with a possible question waiting 3 hours, one with an answer requested](images/v2/waiting.png)
+*Step from prompt to prompt with `Alt+Shift+Down`. Sample data.*
+
+### Chats waiting on you
 
 - A chat is listed when its last turn ended in a question to you. Chats older than 14 days are left out (`chatRibbon.waitingMaxAgeDays`).
 - A running chat that has stopped on a tool call with no result for 15 seconds or more is listed as **May be waiting for permission**, with the tool. This is a guess: a long-running tool looks the same in the chat file. With `chatRibbon.permissionWaitFolder` set to a folder a Claude Code hook writes to, such a chat is listed only when its file says so, as **Waiting for permission** ([file format and example hook](docs/permission-wait-folder.md)).
@@ -66,21 +84,17 @@ The header says which chat is shown: `Following` (picked from the chat tab you f
 
 ![Open decisions: one question at a time, with option buttons, a star on the recommended one, and a Send answer button](images/v2/decisions.png)
 
+*Open decisions, only when you set a decision file. Sample data.*
+
 Keep questions that need your answer in a file, and Chat Ribbon shows them one at a time, with option buttons (a star marks the recommended one) and a box for your own answer. **Send answer** appends one line to the file and never changes an existing line. Set `chatRibbon.decisionFile` in your user settings to a JSON Lines file. Format: [docs/decision-file-format.md](docs/decision-file-format.md); sample: [examples/decisions.example.jsonl](examples/decisions.example.jsonl). With a decision file set, the pinned bar lists that file's open decisions.
 
 ## Privacy and security
 
 - **Network:** none. Chat Ribbon makes no network requests. Opening a waiting chat uses a `vscode://` link to Claude Code, not a browser.
 - **Files it reads:** the chat files Claude Code writes (`~/.claude/projects` by default). For the chat shown, it reads at most the last 24 MiB, again when the file changes and every 5 seconds while the view is open. To find chats waiting on you, it checks the end of each recent chat file of every project every 10 seconds (every 30 seconds when the view is closed), at most 96 MiB per check, even when you have not opened the view. It also reads Claude Code's session files in `~/.claude/sessions`, the decision file and the permission folder if you set them, and checks whether a chat's process is still running (without sending it a signal). These chat files can hold confidential text; it shows them only in your VS Code.
-- **What it changes:** the only file it ever changes is the decision file, by adding one line per answer. It writes to the clipboard when you use a Copy button, copy a resume command, or use scroll-by-paste. It keeps the last window you used in VS Code's storage for this extension.
+- **What it changes:** of your chat and decision data, only the decision file, by adding one line per answer; chat files are never written. If you set `chatRibbon.update.folder`, a click on **Update** installs a newer `.vsix` from that folder, so point it only at a folder you trust. It writes to the clipboard when you use a Copy button, copy a resume command, or use scroll-by-paste. It keeps the last window you used in VS Code's storage for this extension.
 - **Telemetry:** none. The output log records lengths, file names and error types, never prompt or search text. An error message can include a file path.
 - The settings that choose which files are read or written are taken only from your user or machine settings; a folder's `.vscode/settings.json` cannot change them.
-
-## Requirements
-
-- VS Code 1.85 or later, on Windows, macOS or Linux.
-- The Claude Code extension for VS Code. Chat Ribbon does not install it for you; without it, the Ribbon says so.
-- Chat Ribbon reads Claude Code's chat file format. After a Claude Code update, matching can break until Chat Ribbon is updated.
 
 ## Settings
 
@@ -123,6 +137,7 @@ The keys work while a Claude Code chat or the Ribbon has focus. Change them in V
 - Long chats: the last 800 prompts and at most 8 MiB of text are shown; the header says "showing the last N".
 - Matching a chat to its tab works by title, so two chats with the same title need **Pick session**.
 - "Possible question" and "May be waiting for permission" are guesses, as described above.
+- Chat Ribbon reads Claude Code's chat file format. After a Claude Code update, matching can break until Chat Ribbon is updated.
 
 ## Troubleshooting
 

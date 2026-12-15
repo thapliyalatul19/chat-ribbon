@@ -1,7 +1,7 @@
 {
   "name": "chat-ribbon",
   "displayName": "Chat Ribbon for Claude Code",
-  "description": "Navigate long Claude Code chats: every prompt with its time, search, details and questions waiting on you. Unofficial.",
+  "description": "Search and navigate Claude Code prompts and replies; see questions that may need an answer. Unofficial.",
   "version": "0.3.8",
   "publisher": "thapliyalatul19",
   "author": "Atul Thapliyal",
@@ -29,6 +29,8 @@
     "conversation search",
     "chat history",
     "timeline",
+    "chat timeline",
+    "session history",
     "transcript",
     "unanswered questions",
     "waiting questions",

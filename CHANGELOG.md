@@ -3,11 +3,11 @@
 ## 0.3.9
 
 - No change in behaviour. The code is the same as 0.3.8; only the store page changed.
-- New README in the Marketplace order: what it does, features, pictures, getting started, how it works, privacy, requirements, settings, limitations. The privacy section now also lists the background check for waiting chats, the session files, the clipboard use and the extension storage.
-- New pictures in `images/v2/`: a search animation, a labelled view, a before-and-after, search, details, chats waiting on you, open decisions, keyboard steps and a light-theme view. Sample data only.
+- New README in the Marketplace order: what it does, features, pictures, getting started, how it works, privacy, settings, limitations. The first paragraph says that clicking a prompt selects it in the Ribbon, and that scrolling the Claude Code chat is optional, off by default and needs an editor tab. Possible questions and possible permission waits are described as guesses. The privacy section also lists the background check for waiting chats, the session files, the clipboard use, the optional update folder and the extension storage.
+- New pictures in `images/v2/`, shot with no decision file so they show what a new user sees: a hero with a pinned question, a search animation, a labelled view, details, chats waiting on you, open decisions and keyboard steps. Every caption says "Sample data".
 - The commands table lists Update Chat Ribbon.
 - A companion section links to Status Strip for Claude Code.
-- Store metadata: categories AI, Chat and Other; 20 keywords; a new description; a new banner colour.
+- Store metadata: categories AI, Chat and Other; 22 keywords; a shorter description; a new banner colour.
 
 ## 0.3.8
 
