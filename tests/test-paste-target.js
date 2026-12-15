@@ -68,6 +68,14 @@ const CHAT = 'mainThreadWebview-claudeVSCodePanel';
     ok('B4 a second tab with the same label appears just before the paste: nothing pasted, clipboard put back', !pasted(h) && r.ok === false && h.clipboardNow() === 'what was on the clipboard', { r, clip: h.clipboardNow() });
     h.dispose();
 
+    // 0.3.8: another program writes the clipboard between the copy and the paste (seen on the walk PC 12-15): nothing is pasted.
+    h = mk([{ label: 'Chat X' }]);
+    h.commands.set('editor.action.webvieweditor.showFind', async () => { await h.vscode.env.clipboard.writeText('text another program copied'); });
+    r = await actions.jump(h.vscode, 'needle raced', () => {}, { expectLabel: 'Chat X', allowPaste: true });
+    ok('B4 the clipboard changes before the paste: nothing pasted, the status bar says why', !pasted(h) && r.ok === false && h.log.status.some(s => /clipboard/i.test(s)), { r, status: h.log.status });
+    ok('B4 and the other program\'s text stays on the clipboard', h.clipboardNow() === 'text another program copied', h.clipboardNow());
+    h.dispose();
+
     h = mk([{ label: 'Chat X' }]);
     r = await actions.jump(h.vscode, 'needle good', () => {}, { expectLabel: 'Chat X', allowPaste: true });
     ok('B4 one chat tab, matching label, paste turned on: it still works', pasted(h) && r.ok === true, r);

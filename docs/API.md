@@ -81,5 +81,9 @@ No API call. The view container id is **`chatRibbon`** (activity bar). An add-on
 ```
 Existing public view ids: `chatRibbon.promptRail` (Ribbon), `chatRibbon.decisions` (Open decisions), `chatRibbon.waiting` (Chats waiting on you).
 
+Keep text boxes out of a view in this container. The five ribbon keys stay on while this container is open (since 0.3.8), and
+VS Code reports a text box in an add-on's page the same way as the Claude Code chat box, so the keys would move the ribbon
+while someone types there. A view with a text box belongs in the add-on's own container.
+
 ## 5. Not in version 1
 Self-update, writing any file for the add-on, reading any path the add-on names. The public extension still reads only the projects folder and the one decisions file.

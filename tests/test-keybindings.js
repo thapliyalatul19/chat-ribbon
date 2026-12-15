@@ -78,5 +78,21 @@ for (const s of data.spots) ok(`${s.spot}, with another extension's page install
 ok('Claude box with a tree-only container open beside it: keys still fire',
   evaluate(when, bare.concat("activeViewlet == 'workbench.view.extension.treeOnly'"), sets));
 
+// 0.3.8: an add-on may put its own page into the Chat Ribbon container (docs/API.md). Until 0.3.7 that listed the ribbon's
+// own container, so with the Ribbon open the keys did nothing in a side-bar chat. The ribbon's container is never listed.
+const withAddon = foreign.containers([
+  ext('some.addon', { chatRibbon: web('addon.page') }),
+  ext('testbox.sidebars', { sidebarleft: web('sidebars.left') }),
+]);
+ok('an add-on page inside the Chat Ribbon container: that container is not listed', JSON.stringify(withAddon) === JSON.stringify(['workbench.view.extension.sidebarleft']), JSON.stringify(withAddon));
+const addonSets = { 'chatRibbon.foreignWebviews': withAddon };
+for (const [label, extra] of [
+  ['Chat Ribbon in the left side bar', "activeViewlet == 'workbench.view.extension.chatRibbon'"],
+  ['Chat Ribbon in the right side bar', "activeAuxiliary == 'workbench.view.extension.chatRibbon'"],
+  ['Chat Ribbon in the panel', "activePanel == 'workbench.view.extension.chatRibbon'"],
+]) ok(`side-bar Claude box focused, ${label} open, an add-on page in it: keys fire`, evaluate(when, bare.concat(extra), addonSets));
+ok('with that add-on installed, another extension\'s own side-bar page still leaves the keys alone',
+  !evaluate(when, bare.concat("activeViewlet == 'workbench.view.extension.sidebarleft'"), addonSets));
+
 console.log(`\nkeybindings: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

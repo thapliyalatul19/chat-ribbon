@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.8
+
+- Chats waiting on you comes back when a chat starts waiting again. Until now, once the list had emptied and the view had hidden itself, it stayed hidden (and the title kept saying "waiting 0") until the window was reloaded.
+- An add-on that shows its own view inside the Chat Ribbon no longer switches the five ribbon keys off in a side-bar Claude Code chat. Without an add-on nothing changes.
+- "Jump to in chat" pastes nothing when another program changes the clipboard in the half second between the copy and the paste; the status bar says so and you can jump again.
+
 ## 0.3.7
 
 - New setting `chatRibbon.permissionWaitFolder`: when a Claude Code hook records permission prompts in that folder, Chats waiting on you lists a chat as "Waiting for permission" only when its file says so, so a long tool run is no longer listed. Empty (the default) keeps the 0.3.6 behaviour.
