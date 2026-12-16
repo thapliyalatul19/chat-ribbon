@@ -1,5 +1,5 @@
-// Fails if a tracked file or a recent commit message carries a tool-credit line, or if the
-// licence setup is wrong. Run: node scripts/check-credit.js (also run by npm test).
+// Fails if a tracked file, ANY commit message on this branch or ANY tag message carries a tool-credit line,
+// or if the licence setup is wrong. Run: node scripts/check-credit.js (also run by npm test and before every push).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -13,6 +13,7 @@ const banned = [
   new RegExp('generated' + ' with', 'i'),
   new RegExp('built' + ' by (claude|chatgpt|an ai)', 'i'),
   new RegExp('written' + ' by (claude|chatgpt)', 'i'),
+  new RegExp('anthropic' + '\\.com', 'i'),
 ];
 const problems = [];
 
@@ -22,11 +23,20 @@ for (const f of git(['ls-files']).split('\n').filter(Boolean)) {
   for (const re of banned) if (re.test(text)) problems.push(`file ${f}: matches ${re}`);
 }
 
+// The whole history being released, not only the last commits: a credit line deep in the range still ships.
 let log = '';
-try { log = git(['log', '-50', '--format=%H%x00%B%x01']); } catch { /* no commits yet */ }
+try { log = git(['log', '--format=%H%x00%B%x01', 'HEAD']); } catch { /* no commits yet */ }
 for (const entry of log.split('\x01').filter(s => s.trim())) {
   const [sha, body] = entry.trim().split('\0');
   for (const re of banned) if (re.test(body || '')) problems.push(`commit ${String(sha).slice(0, 7)}: matches ${re}`);
+}
+
+let tags = '';
+try { tags = git(['for-each-ref', 'refs/tags', '--format=%(refname:short)%00%(objecttype)%00%(contents)%01']); } catch { /* no tags */ }
+for (const entry of tags.split('\x01').filter(s => s.trim())) {
+  const [name, type, body] = entry.trim().split('\0');
+  if (type !== 'tag') continue;   // lightweight tags carry no message
+  for (const re of banned) if (re.test(body || '')) problems.push(`tag ${name}: matches ${re}`);
 }
 
 let pkg = {};
