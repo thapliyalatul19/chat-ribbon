@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.10
+
+- A waiting menu question no longer looks answerable in the ribbon. Its options were drawn as buttons, but the ribbon cannot press Claude Code's question box, and with "scroll the chat" off (the default) a click did nothing and said nothing. Now the options are plain labels and the card says "Answer in the chat. The ribbon cannot press the chat's question box". When scrolling the chat is on, one button, "Go to this question in the chat", scrolls to the question.
+- New test `tests/test-menu-answer.js` (13 checks, with a mutant that draws the options as buttons again).
+
 ## 0.3.9
 
 - No change in behaviour. The code is the same as 0.3.8; only the store page changed.

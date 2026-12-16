@@ -118,19 +118,23 @@
     return opts.join('');
   }
 
-  // Every option is a button. While a question waits, Claude Code's own question box holds focus and no command can press
-  // its buttons, so an option click scrolls the chat to that box; it never types or sends.
+  // While a question waits, Claude Code's own question box holds focus and no command can press its buttons, so the ribbon
+  // never offers the options as buttons; at most one button scrolls the chat to that box (it never types or sends).
   const plainQ = s => String(s || '').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/^\s*(\d+[.)]|[-*])\s+/, '');
 
   function questionCard(q, p, pinned) {
     const open = q.answer == null;
     const key = `${p.index}:${q.qi !== undefined ? q.qi : p.questions.indexOf(q)}`;
+    // A waiting menu cannot be answered here: no command reaches Claude Code's question box. Its options are plain labels
+    // (never buttons, so nothing looks answerable), the card says where to answer, and only when scrolling the chat is on
+    // is there ONE button that scrolls the chat to the question.
+    const jumpOn = !!(last && last.jumpOn === true);
     const pills = (q.options || []).map(o => {
       const picked = q.answer === o;
-      return open
-        ? `<button class="pill" data-act="goto-q" data-key="${esc(key)}" data-text="${esc(q.question)}" title="Go to this question in the chat and answer it there">${esc(o)}</button>`
-        : `<span class="pill${picked ? ' picked' : ''}">${picked ? '✓ ' : ''}${esc(o)}</span>`;
+      return `<span class="pill${picked ? ' picked' : ''}">${picked ? '✓ ' : ''}${esc(o)}</span>`;
     }).join('');
+    const how = open ? `<div class="qhow">Answer in the chat. The ribbon cannot press the chat's question box${jumpOn ? '' : ', and scrolling the chat is off'}.</div>` : '';
+    const go = open && jumpOn ? `<button class="gobtn" data-act="goto-q" data-key="${esc(key)}" title="Scroll the chat to this question; you answer it there">Go to this question in the chat</button>` : '';
     const foot = open
       ? `<div class="qfoot open"><span class="dot"></span>Waiting on you</div>`
       : (q.options && q.options.includes(q.answer)) ? ''
@@ -138,7 +142,7 @@
     return `<div class="qcard${open ? ' is-open' : ''}${pinned ? ' pinned' : ''}" data-i="${p.index}">
       <div class="qhead"><span class="qicon">?</span>${q.source === 'ask' ? 'Answer requested' : 'Possible question'}${pinned ? `<span class="qfrom">from message ${p.index + 1}</span>` : ''}</div>
       <div class="qtext">${/* a question is always shown in full */ md(String(q.question || '').slice(0, 12000))}</div>
-      ${pills ? `<div class="pills">${pills}</div>` : ''}<div class="anote" data-key="${esc(key)}">${esc(notes.get(key) || '')}</div>${foot}</div>`;
+      ${how}${pills ? `<div class="pills">${pills}</div>` : ''}${go}<div class="anote" data-key="${esc(key)}">${esc(notes.get(key) || '')}</div>${foot}</div>`;
   }
 
   function setNote(key, text) {
