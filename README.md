@@ -1,41 +1,43 @@
+<a href="https://marketplace.visualstudio.com/items?itemName=thapliyalatul19.chat-ribbon"><img src="images/v4/banner.png" width="100%" alt="Chat Ribbon for Claude Code. Find your prompts. See what needs your answer. A searchable timeline of your Claude Code chat, with questions waiting on you and turn details, right in VS Code. Local only, no network requests, open source. Right: a VS Code window with the Chat Ribbon in the side bar, a Waiting on you bar pinned at the top and the selected prompt, beside the same Claude Code chat."></a>
+
 # Chat Ribbon for Claude Code
 
-**Find a prompt in a long Claude Code chat, and see the questions waiting on you.**
+**Find your prompts. See what needs your answer.** A searchable timeline of your Claude Code chat in the VS Code side bar, with the questions waiting on you and the details of each turn.
 
-Chat Ribbon adds a searchable timeline of your Claude Code chat to the VS Code side bar, with the questions Claude may be waiting on. Clicking a prompt selects it in the Ribbon; scrolling the Claude Code chat itself is optional, off by default, and needs the chat in an editor tab.
+**[Install from VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=thapliyalatul19.chat-ribbon)** · [View on GitHub](https://github.com/thapliyalatul19/chat-ribbon) · [Features](#features) · [Getting started](#getting-started) · [Privacy](#privacy-and-security)
 
-![The Ribbon in the side bar: the chat it follows, a search box, a pinned "Answer requested" bar, a prompt and a question card](images/v2/hero.png)
+[![Marketplace version](https://vsmarketplacebadges.dev/version-short/thapliyalatul19.chat-ribbon.png)](https://marketplace.visualstudio.com/items?itemName=thapliyalatul19.chat-ribbon) [![VS Code 1.85 or later](https://img.shields.io/badge/VS%20Code-1.85%2B-1f6feb)](https://code.visualstudio.com/) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-1f6feb)](LICENSE)
 
-*The Ribbon with a question pinned at the top. Sample data.*
+Local only · No network requests · Open source
 
-Chat Ribbon runs on your computer: no network requests, no telemetry. It is unofficial and not affiliated with Anthropic.
+*Above: the Ribbon beside a Claude Code chat open in an editor tab, with the default setup (no decision file). Sample data.*
+
+> **Before you install:** Chat Ribbon needs the Claude Code extension for VS Code. Clicking a prompt selects it in the Ribbon; scrolling the Claude Code chat itself is optional, off by default, and needs the chat in an editor tab. Chat Ribbon runs on your computer: no network requests, no telemetry. It is unofficial and not affiliated with Anthropic.
 
 ## Features
 
 - **Prompt timeline.** Each prompt with its time and the start of the reply. Click one, or step with `Alt+Shift+Down` and `Alt+Shift+Up`.
-- **Search a long chat.** Type words: only the prompts that contain all of them stay, highlighted, with a counter.
-- **Optional chat navigation.** Scroll the Claude Code chat itself to the selected prompt. This is off by default (`chatRibbon.scrollChatByPaste`) and needs the chat in an editor tab.
-- **Details of one prompt.** How long it took, how it ended, the tools used and the files changed. Copy the prompt or the reply.
+- **Search a long chat.** Type words: only the prompts whose prompt or reply contains all of them stay, highlighted, with a counter.
 - **Questions waiting on you.** **Answer requested** is a question from Claude Code's own question menu. **Possible question** is a reply that ends in a question mark: a guess from the text. Both stay pinned at the top until you answer in the chat.
-- **Chats waiting on you.** Other Claude Code chats whose last turn ended in a question, with how long each has waited. A chat stopped on a tool call may be listed as a possible permission wait, which is also a guess.
+- **Details of one prompt.** How long it took, how it ended, the tools used and the files changed. Copy the prompt or the reply.
+- **Chats waiting on you.** Other Claude Code chats whose last turn ended in a question, with how long each has waited.
+- **Optional chat navigation.** Scroll the Claude Code chat itself to the selected prompt. Off by default (`chatRibbon.scrollChatByPaste`); needs the chat in an editor tab.
 
-## See it
+![Searching the chat for "tax": the matching prompt and reply stay, the word is highlighted, and a counter shows 1 of 4](images/v4/search.png)
 
-![Searching the chat for "footer": two prompts stay, the word is highlighted and a counter shows 1 of 2](images/v2/search.gif)
+*Search a long chat: the words are highlighted and a counter steps through the matches. Sample data.*
 
-*Search a chat and step between the matching prompts. Sample data.*
+![An Answer requested card: "Should sales tax be applied before or after discounts?" with the options After discounts and Before discounts, and Waiting on you](images/v4/question.png)
 
-![Details of one prompt: took 1 minute, ended answered, tools Edit and Write, files edited and created](images/v2/details.png)
+*A question from Claude Code's question menu, pinned until you answer. You answer in the chat: its question box has the same options. Sample data.*
+
+![Details of one prompt: took 2 min 30 s, ended answered, tools Edit x2, Read x2, Bash x1, files src/tax.ts and src/invoice.ts edited](images/v4/details.png)
 
 *What happened in one turn. Sample data.*
 
-![Chats waiting on you: one with a possible question waiting 3 hours, one with an answer requested](images/v2/waiting.png)
+![Chats waiting on you: invoice-api with an answer requested, waited 39 min; docs-site and invoice-tool with a possible question](images/v4/waiting.png)
 
 *Other chats that may need your attention. Sample data.*
-
-![The Ribbon with numbered labels: the chat it follows, pick another chat, search, each prompt with its time, the start of the reply, copy buttons, details, and chats waiting on you](images/v2/annotated.png)
-
-*Each part of the Ribbon. Sample data.*
 
 ## Getting started
 
@@ -46,13 +48,35 @@ Requirements:
 
 Steps:
 
-1. Install **Chat Ribbon for Claude Code** (`thapliyalatul19.chat-ribbon`) from the Extensions view, or download the `.vsix` from the [GitHub releases](https://github.com/thapliyalatul19/chat-ribbon/releases) and run **Extensions: Install from VSIX...**.
+1. Install **Chat Ribbon for Claude Code** from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=thapliyalatul19.chat-ribbon) or the Extensions view, or from a terminal with `code --install-extension thapliyalatul19.chat-ribbon`. You can also download the `.vsix` from the [GitHub releases](https://github.com/thapliyalatul19/chat-ribbon/releases) and run **Extensions: Install from VSIX...**.
 2. Open a Claude Code chat, or start a new one.
 3. Click the Chat Ribbon icon in the activity bar. Your prompts, replies and waiting questions appear with no setup: no decision file or other configuration is needed.
 
 If the wrong chat shows, run **Chat Ribbon: Pick session** from the Command Palette.
 
+## Privacy and security
+
+- **Network:** none. Chat Ribbon makes no network requests. Opening a waiting chat uses a `vscode://` link to Claude Code, not a browser.
+- **Files it reads:** the chat files Claude Code writes (`~/.claude/projects` by default). For the chat shown, it reads at most the last 24 MiB, again when the file changes and every 5 seconds while the view is open. To find chats waiting on you, it checks the end of each recent chat file of every project every 10 seconds (every 30 seconds when the view is closed), at most 96 MiB per check, even when you have not opened the view. It also reads Claude Code's session files in `~/.claude/sessions`, the decision file and the permission folder if you set them, and checks whether a chat's process is still running (without sending it a signal). These chat files can hold confidential text; it shows them only in your VS Code.
+- **What it changes:** of your chat and decision data, only the decision file, by adding one line per answer; chat files are never written. If you set `chatRibbon.update.folder`, a click on **Update** installs a newer `.vsix` from that folder, so point it only at a folder you trust. It writes to the clipboard when you use a Copy button, copy a resume command, or use scroll-by-paste. It keeps the last window you used in VS Code's storage for this extension.
+- **Telemetry:** none. The output log records lengths, file names and error types, never prompt or search text. An error message can include a file path.
+- The settings that choose which files are read or written are taken only from your user or machine settings; a folder's `.vscode/settings.json` cannot change them.
+
+## Companion extension
+
+<a href="https://marketplace.visualstudio.com/items?itemName=thapliyalatul19.claude-status-strip"><img src="images/v4/companion-strip.png" width="600" alt="Status Strip for Claude Code: usage limits, reset countdowns and context left, beside your chat."></a>
+
+[Status Strip for Claude Code](https://marketplace.visualstudio.com/items?itemName=thapliyalatul19.claude-status-strip) ([GitHub](https://github.com/thapliyalatul19/claude-status-strip)) shows your Claude Code 5-hour and weekly usage, reset countdowns and the context left in your chat. The two work on their own; neither needs the other.
+
+---
+
+# Reference
+
 ## Understanding the Ribbon
+
+![The Ribbon with numbered labels: the chat it follows, pick another chat, search, each prompt with its time, the start of the reply, copy buttons, details, and chats waiting on you](images/v2/annotated.png)
+
+*Each part of the Ribbon. Sample data.*
 
 ### Which chat it shows
 
@@ -69,6 +93,10 @@ The header says which chat is shown: `Following` (picked from the chat tab you f
 - Clicking a prompt, or the keys, selects it in the Ribbon. To also scroll the Claude Code chat to it, turn on `chatRibbon.scrollChatByPaste`. This works when the chat is open in an editor tab; it uses the chat's find box and the clipboard, and puts your clipboard back afterwards. The **Jump to in chat** button needs the same setting.
 - In search, **Enter** goes to the next hit, **Shift+Enter** to the previous one, **Escape** clears.
 - Very long replies are folded, with **Show more**.
+
+![Searching the chat: typing a word keeps the matching prompts and steps through them](images/v4/search.gif)
+
+*Search and step between the matching prompts. Sample data.*
 
 ![Stepping from prompt to prompt with the keyboard](images/v2/keys.gif)
 
@@ -87,14 +115,6 @@ The header says which chat is shown: `Following` (picked from the chat tab you f
 *Open decisions, only when you set a decision file. Sample data.*
 
 Keep questions that need your answer in a file, and Chat Ribbon shows them one at a time, with option buttons (a star marks the recommended one) and a box for your own answer. **Send answer** appends one line to the file and never changes an existing line. Set `chatRibbon.decisionFile` in your user settings to a JSON Lines file. Format: [docs/decision-file-format.md](docs/decision-file-format.md); sample: [examples/decisions.example.jsonl](examples/decisions.example.jsonl). With a decision file set, the pinned bar lists that file's open decisions.
-
-## Privacy and security
-
-- **Network:** none. Chat Ribbon makes no network requests. Opening a waiting chat uses a `vscode://` link to Claude Code, not a browser.
-- **Files it reads:** the chat files Claude Code writes (`~/.claude/projects` by default). For the chat shown, it reads at most the last 24 MiB, again when the file changes and every 5 seconds while the view is open. To find chats waiting on you, it checks the end of each recent chat file of every project every 10 seconds (every 30 seconds when the view is closed), at most 96 MiB per check, even when you have not opened the view. It also reads Claude Code's session files in `~/.claude/sessions`, the decision file and the permission folder if you set them, and checks whether a chat's process is still running (without sending it a signal). These chat files can hold confidential text; it shows them only in your VS Code.
-- **What it changes:** of your chat and decision data, only the decision file, by adding one line per answer; chat files are never written. If you set `chatRibbon.update.folder`, a click on **Update** installs a newer `.vsix` from that folder, so point it only at a folder you trust. It writes to the clipboard when you use a Copy button, copy a resume command, or use scroll-by-paste. It keeps the last window you used in VS Code's storage for this extension.
-- **Telemetry:** none. The output log records lengths, file names and error types, never prompt or search text. An error message can include a file path.
-- The settings that choose which files are read or written are taken only from your user or machine settings; a folder's `.vscode/settings.json` cannot change them.
 
 ## Settings
 
@@ -144,15 +164,13 @@ The keys work while a Claude Code chat or the Ribbon has focus. Change them in V
 - **The Ribbon is empty:** the message says why (Claude Code not installed, no chats found, projects folder unreadable, no chat for the open folder). Use **Pick session** for a chat of another folder.
 - **It follows the wrong chat:** use **Pick session**.
 
-## Companion extension
-
-[Status Strip for Claude Code](https://marketplace.visualstudio.com/items?itemName=thapliyalatul19.claude-status-strip) shows your Claude Code 5-hour and weekly usage, reset countdowns and the context left in your chat. The two work on their own; neither needs the other.
-
 ## Support
 
 Questions and bug reports: [GitHub Issues](https://github.com/thapliyalatul19/chat-ribbon/issues). To report a security problem privately, see `SECURITY.md`. Other extensions can add to the Ribbon through its API ([docs/API.md](docs/API.md)).
 
 To build from source: `npm ci`, `npm test`, `npx @vscode/vsce package`.
+
+If Chat Ribbon is useful to you, a star on GitHub or a note in [GitHub Issues](https://github.com/thapliyalatul19/chat-ribbon/issues) helps others find it.
 
 ## Licence
 

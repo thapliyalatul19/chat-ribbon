@@ -3,12 +3,13 @@
 ## 0.3.9
 
 - No change in behaviour. The code is the same as 0.3.8; only the store page changed.
-- New README in the Marketplace order: what it does, features, pictures, getting started, how it works, privacy, settings, limitations. The first paragraph says that clicking a prompt selects it in the Ribbon, and that scrolling the Claude Code chat is optional, off by default and needs an editor tab. Possible questions and possible permission waits are described as guesses. The privacy section also lists the background check for waiting chats, the session files, the clipboard use, the optional update folder and the extension storage.
-- New pictures in `images/v2/`, shot with no decision file so they show what a new user sees: a hero with a pinned question, a search animation, a labelled view, details, chats waiting on you, open decisions and keyboard steps. Every caption says "Sample data".
+- New README top: a banner with a real capture of the Ribbon beside a Claude Code chat (no decision file, so it shows what a new user sees), the same words as text, a Marketplace link and three badges. The first lines say that clicking a prompt selects it in the Ribbon, and that scrolling the Claude Code chat is optional, off by default and needs an editor tab. Then features with pictures, getting started with the `code --install-extension` line, privacy and the companion extension; the full reference follows.
+- New pictures in `images/v4/`, all real captures with sample data: search with its counter, a question from Claude Code's question menu, the details of one turn, chats waiting on you, and a search animation. Every caption says "Sample data".
 - The commands table lists Update Chat Ribbon.
 - A companion section links to Status Strip for Claude Code.
 - Getting started also names the `.vsix` on the GitHub releases page.
-- Store metadata: categories AI, Chat and Other; 22 keywords; a shorter description; a new banner colour.
+- New icon in the same blue family as Status Strip: a timeline rail with three rows, the top row bright. 256 px.
+- Store metadata: categories AI, Chat and Other; 22 keywords; a shorter description; a dark blue banner colour.
 
 ## 0.3.8
 
