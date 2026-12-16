@@ -46,7 +46,7 @@ Requirements:
 
 Steps:
 
-1. Install **Chat Ribbon for Claude Code** (`thapliyalatul19.chat-ribbon`) from the Extensions view.
+1. Install **Chat Ribbon for Claude Code** (`thapliyalatul19.chat-ribbon`) from the Extensions view, or download the `.vsix` from the [GitHub releases](https://github.com/thapliyalatul19/chat-ribbon/releases) and run **Extensions: Install from VSIX...**.
 2. Open a Claude Code chat, or start a new one.
 3. Click the Chat Ribbon icon in the activity bar. Your prompts, replies and waiting questions appear with no setup: no decision file or other configuration is needed.
 

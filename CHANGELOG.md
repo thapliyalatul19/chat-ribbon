@@ -7,6 +7,7 @@
 - New pictures in `images/v2/`, shot with no decision file so they show what a new user sees: a hero with a pinned question, a search animation, a labelled view, details, chats waiting on you, open decisions and keyboard steps. Every caption says "Sample data".
 - The commands table lists Update Chat Ribbon.
 - A companion section links to Status Strip for Claude Code.
+- Getting started also names the `.vsix` on the GitHub releases page.
 - Store metadata: categories AI, Chat and Other; 22 keywords; a shorter description; a new banner colour.
 
 ## 0.3.8
