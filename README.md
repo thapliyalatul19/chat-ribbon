@@ -1,4 +1,4 @@
-<a href="https://marketplace.visualstudio.com/items?itemName=thapliyalatul19.chat-ribbon"><img src="images/v4/banner.png" width="100%" alt="Chat Ribbon for Claude Code. Find your prompts. See what needs your answer. A searchable timeline of your Claude Code chat, with questions waiting on you and turn details, right in VS Code. Local only, no network requests, open source. Right: a VS Code window with the Chat Ribbon in the side bar, a Waiting on you bar pinned at the top and the selected prompt, beside the same Claude Code chat."></a>
+<img src="images/v4/banner.png" width="100%" alt="Chat Ribbon for Claude Code. Find your prompts. See what needs your answer. A searchable timeline of your Claude Code chat, with questions waiting on you and turn details, right in VS Code. Local only, no network requests, open source. Right: a VS Code window with the Chat Ribbon in the side bar, a Waiting on you bar pinned at the top and the selected prompt, beside the same Claude Code chat.">
 
 # Chat Ribbon for Claude Code
 
@@ -10,9 +10,11 @@
 
 Local only · No network requests · Open source
 
-*Above: the Ribbon beside a Claude Code chat open in an editor tab, with the default setup (no decision file). Sample data.*
+![Searching the chat for "tax": the matching prompt and reply stay, the word is highlighted, and a counter shows 1 of 4](images/v4/search.png)
 
-> **Before you install:** Chat Ribbon needs the Claude Code extension for VS Code. Clicking a prompt selects it in the Ribbon; scrolling the Claude Code chat itself is optional, off by default, and needs the chat in an editor tab. Chat Ribbon runs on your computer: no network requests, no telemetry. It is unofficial and not affiliated with Anthropic.
+*Search a long chat: the words are highlighted and a counter steps through the matches. The banner and the feature pictures show the default setup, with no decision file. Sample data.*
+
+> **Good to know:** Chat Ribbon needs the Claude Code extension for VS Code. Clicking a prompt selects it in the Ribbon; scrolling the Claude Code chat itself is optional, off by default, and needs the chat in an editor tab. Chat Ribbon runs on your computer: no network requests, no telemetry. It is unofficial and not affiliated with Anthropic.
 
 ## Features
 
@@ -22,10 +24,6 @@ Local only · No network requests · Open source
 - **Details of one prompt.** How long it took, how it ended, the tools used and the files changed. Copy the prompt or the reply.
 - **Chats waiting on you.** Other Claude Code chats whose last turn ended in a question, with how long each has waited.
 - **Optional chat navigation.** Scroll the Claude Code chat itself to the selected prompt. Off by default (`chatRibbon.scrollChatByPaste`); needs the chat in an editor tab.
-
-![Searching the chat for "tax": the matching prompt and reply stay, the word is highlighted, and a counter shows 1 of 4](images/v4/search.png)
-
-*Search a long chat: the words are highlighted and a counter steps through the matches. Sample data.*
 
 ![An Answer requested card: "Should sales tax be applied before or after discounts?" with the options After discounts and Before discounts, and Waiting on you](images/v4/question.png)
 
@@ -70,7 +68,7 @@ If the wrong chat shows, run **Chat Ribbon: Pick session** from the Command Pale
 
 ---
 
-# Reference
+## Reference
 
 ## Understanding the Ribbon
 
