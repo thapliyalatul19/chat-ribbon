@@ -2,6 +2,7 @@
 
 ## 0.3.11
 
+- On a fresh install the three sections start at different heights (the conversation 6 parts, Open decisions 3, Chats waiting on you 2) instead of an equal third each, so the conversation is not squeezed when all three are showing. A panel you have already resized keeps its sizes.
 - Works in Cursor. A click on a chat in "Chats waiting on you" now opens that chat in the editor you are in. Before, the address always started with `vscode://`, so in Cursor (and other editors built on VS Code) the click opened VS Code instead.
 - Tested in Cursor 3.35 with Claude Code 2.1.351: the ribbon, the two lists and the keys load with no errors.
 - New check in `tests/test-waiting.js` for an editor with its own address scheme; it fails when the fix is taken out.

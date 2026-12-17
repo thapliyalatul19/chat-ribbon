@@ -71,18 +71,21 @@
         {
           "type": "webview",
           "id": "chatRibbon.promptRail",
-          "name": "Ribbon"
+          "name": "Ribbon",
+          "initialSize": 6
         },
         {
           "type": "webview",
           "id": "chatRibbon.decisions",
           "name": "Open decisions",
+          "initialSize": 3,
           "when": "chatRibbon.hasDecisionFile && (chatRibbon.hasOpenDecisions || !config.chatRibbon.hideEmptySections)"
         },
         {
           "type": "webview",
           "id": "chatRibbon.waiting",
           "name": "Chats waiting on you",
+          "initialSize": 2,
           "when": "chatRibbon.hasWaiting || !config.chatRibbon.hideEmptySections"
         }
       ]
