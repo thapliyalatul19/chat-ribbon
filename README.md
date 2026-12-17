@@ -4,7 +4,7 @@
 
 **Find your prompts. See what needs your answer.** A searchable timeline of your Claude Code chat in the side bar of VS Code or Cursor, with the questions waiting on you and the details of each turn.
 
-**[Install from VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=thapliyalatul19.chat-ribbon)** · **[Install for Cursor (Open VSX)](https://open-vsx.org/extension/thapliyalatul19/chat-ribbon)** · [View on GitHub](https://github.com/thapliyalatul19/chat-ribbon) · [Features](#features) · [Getting started](#getting-started) · [Privacy](#privacy-and-security)
+**[Install from VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=thapliyalatul19.chat-ribbon)** · **[Install for Cursor (Open VSX)](https://open-vsx.org/extension/thapliyalatul19/chat-ribbon)** · [Website](https://extensions.flowmarshal.ai/chat-ribbon/) · [View on GitHub](https://github.com/thapliyalatul19/chat-ribbon) · [Features](#features) · [Getting started](#getting-started) · [Privacy](#privacy-and-security)
 
 [![Marketplace version](https://vsmarketplacebadges.dev/version-short/thapliyalatul19.chat-ribbon.png)](https://marketplace.visualstudio.com/items?itemName=thapliyalatul19.chat-ribbon) [![VS Code 1.85 or later](https://img.shields.io/badge/VS%20Code-1.85%2B-1f6feb)](https://code.visualstudio.com/) [![Open VSX version](https://img.shields.io/open-vsx/v/thapliyalatul19/chat-ribbon?label=Open%20VSX&color=1f6feb)](https://open-vsx.org/extension/thapliyalatul19/chat-ribbon) [![Works in Cursor](https://img.shields.io/badge/Cursor-tested%203.35-1f6feb)](https://open-vsx.org/extension/thapliyalatul19/chat-ribbon) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-1f6feb)](LICENSE)
 

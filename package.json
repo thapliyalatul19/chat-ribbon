@@ -2,7 +2,7 @@
   "name": "chat-ribbon",
   "displayName": "Chat Ribbon for Claude Code",
   "description": "Search and navigate Claude Code prompts and replies; see questions that may need an answer. Unofficial.",
-  "version": "0.3.13",
+  "version": "0.3.14",
   "publisher": "thapliyalatul19",
   "author": "Atul Thapliyal",
   "license": "Apache-2.0",
@@ -15,7 +15,7 @@
   "bugs": {
     "url": "https://github.com/thapliyalatul19/chat-ribbon/issues"
   },
-  "homepage": "https://github.com/thapliyalatul19/chat-ribbon#readme",
+  "homepage": "https://extensions.flowmarshal.ai/chat-ribbon/",
   "keywords": [
     "claude",
     "claude code",

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.14
+
+- No change in behaviour. The extension has a website, https://extensions.flowmarshal.ai/chat-ribbon/, with the install links for every store; the listing's homepage link points to it.
+
 ## 0.3.13
 
 - No change in behaviour. The store page: the install steps cover Cursor, the banner lists the VS Code Marketplace, Cursor (Open VSX) and GitHub together, and wording that named only VS Code now names both editors.
