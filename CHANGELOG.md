@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.11
+
+- Works in Cursor. A click on a chat in "Chats waiting on you" now opens that chat in the editor you are in. Before, the address always started with `vscode://`, so in Cursor (and other editors built on VS Code) the click opened VS Code instead.
+- Tested in Cursor 3.35 with Claude Code 2.1.351: the ribbon, the two lists and the keys load with no errors.
+- New check in `tests/test-waiting.js` for an editor with its own address scheme; it fails when the fix is taken out.
+
 ## 0.3.10
 
 - A waiting menu question no longer looks answerable in the ribbon. Its options were drawn as buttons, but the ribbon cannot press Claude Code's question box, and with "scroll the chat" off (the default) a click did nothing and said nothing. Now the options are plain labels and the card says "Answer in the chat. The ribbon cannot press the chat's question box". When scrolling the chat is on, one button, "Go to this question in the chat", scrolls to the question.

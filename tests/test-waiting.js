@@ -164,6 +164,11 @@ function rig(settings, hasExt) {
   v.d.vscode.workspace.workspaceFolders = [{ uri: { fsPath: path.basename(path.dirname(row.file)) } }];   // the chat's own folder is open
   await v.open(row.id);
   ok('with Claude Code installed, a click asks it to open that chat (its own vscode:// address with the session id)', log.opened.length === 1 && log.opened[0] === `vscode://anthropic.claude-code/open?session=${row.id}` && log.clip.length === 0, JSON.stringify(log.opened));
+  ({ v, log } = rig({}, true)); v.refresh(true);
+  v.d.vscode.env.uriScheme = 'cursor';   // a VS Code fork: the address must use the fork's own scheme, or the chat opens in a different editor
+  v.d.vscode.workspace.workspaceFolders = [{ uri: { fsPath: path.basename(path.dirname(v.rows[0].file)) } }];
+  await v.open(v.rows[0].id);
+  ok('in an editor with its own address scheme (Cursor), the click opens the chat in that editor, not in VS Code', log.opened.length === 1 && log.opened[0] === `cursor://anthropic.claude-code/open?session=${v.rows[0].id}`, JSON.stringify(log.opened));
   ({ v, log } = rig({}, false)); v.refresh(true);
   await v.open(v.rows[0].id);
   ok('without Claude Code, a click copies the resume command and says so', log.opened.length === 0 && /claude --resume /.test(log.clip[0]) && log.posted.some(m => m.type === 'note' && /copied/.test(m.text)), JSON.stringify(log.clip));
