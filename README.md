@@ -2,9 +2,9 @@
 
 # Chat Ribbon for Claude Code
 
-**Find your prompts. See what needs your answer.** A searchable timeline of your Claude Code chat in the VS Code side bar, with the questions waiting on you and the details of each turn.
+**Find your prompts. See what needs your answer.** A searchable timeline of your Claude Code chat in the side bar of VS Code or Cursor, with the questions waiting on you and the details of each turn.
 
-**[Install from VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=thapliyalatul19.chat-ribbon)** · [View on GitHub](https://github.com/thapliyalatul19/chat-ribbon) · [Features](#features) · [Getting started](#getting-started) · [Privacy](#privacy-and-security)
+**[Install from VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=thapliyalatul19.chat-ribbon)** · **[Install for Cursor (Open VSX)](https://open-vsx.org/extension/thapliyalatul19/chat-ribbon)** · [View on GitHub](https://github.com/thapliyalatul19/chat-ribbon) · [Features](#features) · [Getting started](#getting-started) · [Privacy](#privacy-and-security)
 
 [![Marketplace version](https://vsmarketplacebadges.dev/version-short/thapliyalatul19.chat-ribbon.png)](https://marketplace.visualstudio.com/items?itemName=thapliyalatul19.chat-ribbon) [![VS Code 1.85 or later](https://img.shields.io/badge/VS%20Code-1.85%2B-1f6feb)](https://code.visualstudio.com/) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-1f6feb)](LICENSE)
 
@@ -41,12 +41,13 @@ Local only · No network requests · Open source
 
 Requirements:
 
-- VS Code 1.85 or later, on Windows, macOS or Linux.
-- The Claude Code extension for VS Code. Chat Ribbon does not install it for you; without it, the Ribbon says so.
+- VS Code 1.85 or later, or Cursor, on Windows, macOS or Linux. Tested in Cursor 3.35.
+- The Claude Code extension (it installs in VS Code and in Cursor). Chat Ribbon does not install it for you; without it, the Ribbon says so.
 
 Steps:
 
 1. Install **Chat Ribbon for Claude Code** from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=thapliyalatul19.chat-ribbon) or the Extensions view, or from a terminal with `code --install-extension thapliyalatul19.chat-ribbon`. You can also download the `.vsix` from the [GitHub releases](https://github.com/thapliyalatul19/chat-ribbon/releases) and run **Extensions: Install from VSIX...**.
+   In Cursor: open the Extensions view and search for **Chat Ribbon for Claude Code**, or run `cursor --install-extension thapliyalatul19.chat-ribbon`. Cursor installs it from the [Open VSX Registry](https://open-vsx.org/extension/thapliyalatul19/chat-ribbon).
 2. Open a Claude Code chat, or start a new one.
 3. Click the Chat Ribbon icon in the activity bar. Your prompts, replies and waiting questions appear with no setup: no decision file or other configuration is needed.
 
@@ -155,6 +156,7 @@ The keys work while a Claude Code chat or the Ribbon has focus. Change them in V
 - Long chats: the last 800 prompts and at most 8 MiB of text are shown; the header says "showing the last N".
 - Matching a chat to its tab works by title, so two chats with the same title need **Pick session**.
 - "Possible question" and "May be waiting for permission" are guesses, as described above.
+- In Cursor the side bar shows a few icons and keeps the rest under a small arrow: the Chat Ribbon icon can be there.
 - Chat Ribbon reads Claude Code's chat file format. After a Claude Code update, matching can break until Chat Ribbon is updated.
 
 ## Troubleshooting

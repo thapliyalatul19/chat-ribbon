@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.12
+
+- No change in behaviour. The store page now says the extension works in VS Code and Cursor, and has an install link for Cursor (the Open VSX Registry).
+- New keyword `cursor`.
+
 ## 0.3.11
 
 - On a fresh install the three sections start at different heights (the conversation 6 parts, Open decisions 3, Chats waiting on you 2) instead of an equal third each, so the conversation is not squeezed when all three are showing. A panel you have already resized keeps its sizes.

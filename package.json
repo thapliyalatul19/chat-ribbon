@@ -2,7 +2,7 @@
   "name": "chat-ribbon",
   "displayName": "Chat Ribbon for Claude Code",
   "description": "Search and navigate Claude Code prompts and replies; see questions that may need an answer. Unofficial.",
-  "version": "0.3.11",
+  "version": "0.3.12",
   "publisher": "thapliyalatul19",
   "author": "Atul Thapliyal",
   "license": "Apache-2.0",
@@ -38,7 +38,8 @@
     "sidebar",
     "developer productivity",
     "ai coding",
-    "agentic coding"
+    "agentic coding",
+    "cursor"
   ],
   "engines": {
     "vscode": "^1.85.0"
