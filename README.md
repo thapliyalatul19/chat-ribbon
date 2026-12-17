@@ -14,7 +14,7 @@ Local only · No network requests · Open source
 
 *Search a long chat: the words are highlighted and a counter steps through the matches. The banner and the feature pictures show the default setup, with no decision file. Sample data.*
 
-> **Good to know:** Chat Ribbon needs the Claude Code extension for VS Code. Clicking a prompt selects it in the Ribbon; scrolling the Claude Code chat itself is optional, off by default, and needs the chat in an editor tab. Chat Ribbon runs on your computer: no network requests, no telemetry. It is unofficial and not affiliated with Anthropic.
+> **Good to know:** Chat Ribbon needs the Claude Code extension, in VS Code or Cursor. Clicking a prompt selects it in the Ribbon; scrolling the Claude Code chat itself is optional, off by default, and needs the chat in an editor tab. Chat Ribbon runs on your computer: no network requests, no telemetry. It is unofficial and not affiliated with Anthropic.
 
 ## Features
 
@@ -47,7 +47,7 @@ Requirements:
 Steps:
 
 1. Install **Chat Ribbon for Claude Code** from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=thapliyalatul19.chat-ribbon) or the Extensions view, or from a terminal with `code --install-extension thapliyalatul19.chat-ribbon`. You can also download the `.vsix` from the [GitHub releases](https://github.com/thapliyalatul19/chat-ribbon/releases) and run **Extensions: Install from VSIX...**.
-   In Cursor: open the Extensions view and search for **Chat Ribbon for Claude Code**, or run `cursor --install-extension thapliyalatul19.chat-ribbon`. Cursor installs it from the [Open VSX Registry](https://open-vsx.org/extension/thapliyalatul19/chat-ribbon).
+   In Cursor: open the Extensions view and search for **Chat Ribbon for Claude Code** (or the publisher name `thapliyalatul19`), or run `cursor --install-extension thapliyalatul19.chat-ribbon`. Cursor installs it from the [Open VSX Registry](https://open-vsx.org/extension/thapliyalatul19/chat-ribbon).
 2. Open a Claude Code chat, or start a new one.
 3. Click the Chat Ribbon icon in the activity bar. Your prompts, replies and waiting questions appear with no setup: no decision file or other configuration is needed.
 
@@ -65,7 +65,7 @@ If the wrong chat shows, run **Chat Ribbon: Pick session** from the Command Pale
 
 <a href="https://marketplace.visualstudio.com/items?itemName=thapliyalatul19.claude-status-strip"><img src="images/v4/companion-strip.png" width="600" alt="Status Strip for Claude Code: usage limits, reset countdowns and context left, beside your chat."></a>
 
-[Status Strip for Claude Code](https://marketplace.visualstudio.com/items?itemName=thapliyalatul19.claude-status-strip) ([GitHub](https://github.com/thapliyalatul19/claude-status-strip)) shows your Claude Code 5-hour and weekly usage, reset countdowns and the context left in your chat. The two work on their own; neither needs the other.
+[Status Strip for Claude Code](https://marketplace.visualstudio.com/items?itemName=thapliyalatul19.claude-status-strip) ([Open VSX for Cursor](https://open-vsx.org/extension/thapliyalatul19/claude-status-strip), [GitHub](https://github.com/thapliyalatul19/claude-status-strip)) shows your Claude Code 5-hour and weekly usage, reset countdowns and the context left in your chat. The two work on their own; neither needs the other.
 
 ---
 
@@ -149,7 +149,7 @@ A window still running 0.3.4 or older uses that version's Update button, which r
 | Chat Ribbon: Pick session | none |
 | Update Chat Ribbon (with `chatRibbon.update.folder`) | none |
 
-The keys work while a Claude Code chat or the Ribbon has focus. Change them in VS Code's Keyboard Shortcuts.
+The keys work while a Claude Code chat or the Ribbon has focus. Change them in Keyboard Shortcuts (VS Code or Cursor).
 
 ## Known limitations
 

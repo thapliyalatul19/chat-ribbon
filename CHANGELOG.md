@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.13
+
+- No change in behaviour. The store page: the install steps cover Cursor, the banner lists the VS Code Marketplace, Cursor (Open VSX) and GitHub together, and wording that named only VS Code now names both editors.
+
 ## 0.3.12
 
 - No change in behaviour. The store page now says the extension works in VS Code and Cursor, and has an install link for Cursor (the Open VSX Registry).
