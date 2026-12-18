@@ -82,9 +82,9 @@ const CHAT = 'mainThreadWebview-claudeVSCodePanel';
     h.dispose();
 
     const prop = require('../package.json').contributes.configuration.properties['chatRibbon.scrollChatByPaste'];
-    ok('B4 the setting exists, is off by default and is machine scope', !!prop && prop.default === false && prop.scope === 'machine', prop);
+    ok('B4 the setting exists, is ON by default (owner decision 2026-12-17, 0.3.15) and is machine scope', !!prop && prop.default === true && prop.scope === 'machine', prop);
     h = fake.start({ chatTab: true, settings: { 'chatRibbon.scrollChatByPaste': undefined } });
-    ok('B4 a workspace file cannot turn it on (user-only setting)', require('../lib/config').getSetting(h.vscode, 'scrollChatByPaste') === false);
+    ok('B4 with no user value the default applies (on); a workspace file is never read for it (user-only setting)', require('../lib/config').getSetting(h.vscode, 'scrollChatByPaste') === true);
     h.dispose();
   });
 

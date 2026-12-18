@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.15
+
+- **Jump to the chat and answering by clicking are on by default.** Clicking a prompt scrolls the Claude Code chat to it, and clicking an option on a waiting chat sends that answer, with nothing to turn on. Both use the setting `chatRibbon.scrollChatByPaste`, which was off by default before. Turn it off if you do not want the extension to paste into the chat; a setting you already chose is kept.
+
 ## 0.3.14
 
 - No change in behaviour. The extension has a website, https://extensions.flowmarshal.ai/chat-ribbon/, with the install links for every store; the listing's homepage link points to it.

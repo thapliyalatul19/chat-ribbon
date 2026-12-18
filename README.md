@@ -14,7 +14,7 @@ Local only · No network requests · Open source
 
 *Search a long chat: the words are highlighted and a counter steps through the matches. The banner and the feature pictures show the default setup, with no decision file. Sample data.*
 
-> **Good to know:** Chat Ribbon needs the Claude Code extension, in VS Code or Cursor. Clicking a prompt selects it in the Ribbon; scrolling the Claude Code chat itself is optional, off by default, and needs the chat in an editor tab. Chat Ribbon runs on your computer: no network requests, no telemetry. It is unofficial and not affiliated with Anthropic.
+> **Good to know:** Chat Ribbon needs the Claude Code extension, in VS Code or Cursor. Clicking a prompt selects it in the Ribbon; it also scrolls the Claude Code chat itself to the prompt (on by default since 0.3.15, needs the chat in an editor tab; turn off with `chatRibbon.scrollChatByPaste`). Chat Ribbon runs on your computer: no network requests, no telemetry. It is unofficial and not affiliated with Anthropic.
 
 ## Features
 
@@ -23,7 +23,7 @@ Local only · No network requests · Open source
 - **Questions waiting on you.** **Answer requested** is a question from Claude Code's own question menu. **Possible question** is a reply that ends in a question mark: a guess from the text. Both stay pinned at the top until you answer in the chat.
 - **Details of one prompt.** How long it took, how it ended, the tools used and the files changed. Copy the prompt or the reply.
 - **Chats waiting on you.** Other Claude Code chats whose last turn ended in a question, with how long each has waited.
-- **Optional chat navigation.** Scroll the Claude Code chat itself to the selected prompt. Off by default (`chatRibbon.scrollChatByPaste`); needs the chat in an editor tab.
+- **Chat navigation and one-click answers, on by default.** Click a prompt to scroll the Claude Code chat itself to it, and click an option on a waiting chat to send that answer. Needs the chat in an editor tab. Turn off with `chatRibbon.scrollChatByPaste`.
 
 ![An Answer requested card: "Should sales tax be applied before or after discounts?" with the options After discounts and Before discounts, and Waiting on you](images/v4/question.png)
 
@@ -89,7 +89,7 @@ The header says which chat is shown: `Following` (picked from the chat tab you f
 
 ### Moving around
 
-- Clicking a prompt, or the keys, selects it in the Ribbon. To also scroll the Claude Code chat to it, turn on `chatRibbon.scrollChatByPaste`. This works when the chat is open in an editor tab; it uses the chat's find box and the clipboard, and puts your clipboard back afterwards. The **Jump to in chat** button needs the same setting.
+- Clicking a prompt, or the keys, selects it in the Ribbon. It also scrolls the Claude Code chat to it (setting `chatRibbon.scrollChatByPaste`, on by default since 0.3.15). This works when the chat is open in an editor tab; it uses the chat's find box and the clipboard, and puts your clipboard back afterwards. The **Jump to in chat** button and answering a waiting chat by clicking an option use the same setting. Because VS Code does not tell an extension where the keyboard focus is, a click elsewhere in the half second this takes can send the paste there; turn the setting off if that worries you.
 - In search, **Enter** goes to the next hit, **Shift+Enter** to the previous one, **Escape** clears.
 - Very long replies are folded, with **Show more**.
 
@@ -121,7 +121,7 @@ Keep questions that need your answer in a file, and Chat Ribbon shows them one a
 |---|---|---|
 | `chatRibbon.projectsDir` | empty | Claude Code projects folder. Empty means `~/.claude/projects`. |
 | `chatRibbon.decisionFile` | empty | Decision file (JSON Lines). Empty hides Open decisions. |
-| `chatRibbon.scrollChatByPaste` | `false` | Also scroll the chat itself to the selected prompt (chat in an editor tab only). |
+| `chatRibbon.scrollChatByPaste` | `true` | Scroll the chat itself to the selected prompt and send a clicked answer (chat in an editor tab only). |
 | `chatRibbon.followClear` | `true` | Join the chat before a `/clear` into one list. |
 | `chatRibbon.waitingAlert` | `false` | One notification when a chat starts waiting on you. |
 | `chatRibbon.waitingMaxAgeDays` | `14` | Older chats are not listed in Chats waiting on you. |

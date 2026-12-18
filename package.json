@@ -2,7 +2,7 @@
   "name": "chat-ribbon",
   "displayName": "Chat Ribbon for Claude Code",
   "description": "Search and navigate Claude Code prompts and replies; see questions that may need an answer. Unofficial.",
-  "version": "0.3.14",
+  "version": "0.3.15",
   "publisher": "thapliyalatul19",
   "author": "Atul Thapliyal",
   "license": "Apache-2.0",
@@ -201,9 +201,9 @@
         },
         "chatRibbon.scrollChatByPaste": {
           "type": "boolean",
-          "default": false,
+          "default": true,
           "scope": "machine",
-          "description": "Off by default. When on, \"jump to this prompt in the chat\" opens the chat's find box and pastes the start of the message into it. VS Code does not tell an extension which control has the keyboard focus, so this cannot be proven safe: if you click elsewhere in the half second it takes, the paste can land there. The chat tab must be the only tab with its title. With this off, the ribbon still selects the prompt; it just does not scroll the chat."
+          "description": "On by default since 0.3.15. \"Jump to this prompt in the chat\" and answering a waiting chat by clicking an option both work out of the box. How it works: it opens the chat's find box and pastes the start of the message into it. VS Code does not tell an extension which control has the keyboard focus, so this cannot be proven safe: if you click elsewhere in the half second it takes, the paste can land there. The chat tab must be the only tab with its title. Turn this off if you do not want the extension to paste into the chat; the ribbon then still selects the prompt, it just does not scroll the chat or send a clicked answer."
         },
         "chatRibbon.update.folder": {
           "type": "string",
