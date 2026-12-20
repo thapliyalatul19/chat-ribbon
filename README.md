@@ -10,6 +10,8 @@
 
 Local only · No network requests · Open source
 
+More tools: [Coding Agent Devtools](https://github.com/thapliyalatul19/coding-agent-devtools) — nine developer tools that inspect the coding agent itself: hooks, permissions, skills, plugins, sign-ins and its changes.
+
 ![Searching the chat for "tax": the matching prompt and reply stay, the word is highlighted, and a counter shows 1 of 4](images/v4/search.png)
 
 *Search a long chat: the words are highlighted and a counter steps through the matches. The banner and the feature pictures show the default setup, with no decision file. Sample data.*
